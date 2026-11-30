@@ -16,7 +16,9 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SITE_URL = (Deno.env.get("SITE_URL") || "").replace(/\/$/, "");
 
 // Only the real website may call this function from a browser.
-const allowedOrigins = [SITE_URL, "http://localhost:8080"].filter(Boolean);
+// Browsers send just the origin (e.g. https://rushigursal23.github.io), never the path.
+const siteOrigin = (() => { try { return SITE_URL ? new URL(SITE_URL).origin : ""; } catch { return ""; } })();
+const allowedOrigins = [siteOrigin, "http://localhost:8080"].filter(Boolean);
 
 function cors(origin: string | null) {
   const allow = origin && allowedOrigins.includes(origin) ? origin : allowedOrigins[0] || "";
