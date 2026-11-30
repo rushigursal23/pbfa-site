@@ -14,5 +14,5 @@
    assets/js/data/*.js (the fallback), and the admin panel explains how
    to connect.
    ========================================================= */
-export const SUPABASE_URL = "";
-export const SUPABASE_ANON_KEY = "";
+export const SUPABASE_URL = "https://pgvzyyjdqzyqxtqziews.supabase.co";
+export const SUPABASE_ANON_KEY = "sb_publishable_T0NNPsiO3R60AEh99ghH8A_SVWjVSb5";

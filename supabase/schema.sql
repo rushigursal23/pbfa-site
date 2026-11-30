@@ -140,6 +140,13 @@ alter table public.events  enable row level security;
 alter table public.news    enable row level security;
 alter table public.gallery enable row level security;
 
+-- Table privileges. Newer Supabase projects do NOT grant these automatically.
+-- They only open the door; the RLS policies below decide which ROWS each role sees.
+grant usage on schema public to anon, authenticated;
+grant select on public.events, public.news, public.gallery to anon, authenticated;
+grant insert, update, delete on public.events, public.news, public.gallery to authenticated;
+grant select, update, delete on public.admins to authenticated;
+
 -- Defence in depth: the public role can never write, whatever the policies say.
 revoke insert, update, delete, truncate on public.admins, public.events, public.news, public.gallery from anon;
 revoke all on public.admins from anon;
