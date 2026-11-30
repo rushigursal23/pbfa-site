@@ -345,3 +345,22 @@ a.fact--link:hover { border-color: var(--saffron-600); box-shadow: var(--shadow-
 .fact__more .icon { width: 1em; height: 1em; transition: transform .2s var(--ease); }
 a.fact--link:hover .fact__more .icon { transform: translateX(3px); }
 .fee-chip .price__cur { font-size: .78em; margin-top: .06em; }
+
+/* ---------- Event cards (admin-managed seminars & events) ---------- */
+.event-grid { display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.event-card { display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
+.event-card__poster { display: block; width: 100%; aspect-ratio: 16 / 10; padding: 0; border: 0; background: var(--sand-200); cursor: zoom-in; overflow: hidden; }
+.event-card__poster img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.event-card__poster--empty { display: grid; place-items: center; cursor: default; background: var(--forest-900); }
+.event-card__poster--empty img { width: 64px; height: 64px; object-fit: contain; }
+.event-card__body { display: grid; gap: .6rem; padding: var(--s-5); align-content: start; }
+.event-card__body h3 { margin: 0; }
+.event-card__body .badge .icon { width: 1em; height: 1em; }
+.event-card__venue { display: flex; gap: .5rem; align-items: flex-start; margin: 0; color: var(--ink-700); font-weight: 600; font-size: .95rem; }
+.event-card__venue .icon { color: var(--saffron-500); margin-top: .2rem; }
+.event-card__desc { margin: 0; color: var(--ink-500); white-space: pre-line; }
+.event-card .btn { justify-self: start; }
+
+/* Admin preview banner on public pages */
+.preview-bar { position: sticky; top: 0; z-index: 90; padding: .55rem 1rem; text-align: center; background: #fff4d6; color: #5c4300; font-weight: 700; font-size: .9rem; border-bottom: 1px solid #f0dca8; }
+.preview-bar a { color: inherit; }

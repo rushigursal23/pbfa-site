@@ -1,9 +1,14 @@
 /* =========================================================
    Gallery page (filters) + a shared, accessible lightbox.
    ========================================================= */
-import { gallery, galleryCategories } from "../data/gallery.js";
+import { gallery as fallbackGallery, galleryCategories } from "../data/gallery.js";
 import { bi, esc, icon, $, $$ } from "../lib/dom.js";
 import { currentLang } from "../lib/i18n.js";
+import { getGallery } from "../lib/content.js";
+
+/* The gallery items currently shown (from the database, or the built-in fallback). */
+let gallery = fallbackGallery;
+export const setGalleryItems = (list) => { gallery = list; };
 
 /* ---------- Lightbox ---------- */
 let lb, lbImg, lbCap, items = [], index = 0, lastFocus = null;
@@ -90,10 +95,12 @@ export function initLightboxTriggers() {
 }
 
 /* ---------- Gallery page ---------- */
-export function initGalleryPage() {
+export async function initGalleryPage() {
   const grid = $("[data-gallery]");
   const filters = $("[data-gallery-filters]");
   if (!grid || !filters) return;
+  const { items } = await getGallery();
+  setGalleryItems(items);
 
   const counts = Object.fromEntries(galleryCategories.map((c) => [c.key, c.key === "all" ? gallery.length : gallery.filter((g) => g.category === c.key).length]));
   // Only show categories that have photos (new categories appear automatically once photos are added)
@@ -107,8 +114,8 @@ export function initGalleryPage() {
     grid.innerHTML = list.map(({ g, i }) => `
       <figure class="gallery__item">
         <button class="gallery__btn${g.contain ? " gallery__btn--contain" : ""}" type="button" data-lightbox-index="${i}" aria-label="Open image: ${esc(g.caption.en)}">
-          <img src="${g.thumb}" alt="${esc(g.caption.en)}" width="480" height="600" loading="lazy">
-          <figcaption class="gallery__caption"><small>${bi(galleryCategories.find((c) => c.key === g.category))}</small>${bi(g.caption)}</figcaption>
+          <img src="${esc(g.thumb)}" alt="${esc(g.caption.en)}" width="480" height="600" loading="lazy">
+          <figcaption class="gallery__caption"><small>${g.draft ? "Draft · " : ""}${bi(galleryCategories.find((c) => c.key === g.category))}</small>${bi(g.caption)}</figcaption>
         </button>
       </figure>`).join("") + (list.length < 4 ? `
       <div class="empty-slot">${icon("image")}<span>${bi({

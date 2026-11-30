@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/images/logos/pbfa-seal-192.png">
 <link rel="apple-touch-icon" href="assets/images/logos/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<script>(function(){var h=document.documentElement,l=new URLSearchParams(location.search).get("lang");h.dataset.lang=l==="mr"?"mr":"en";h.lang=h.dataset.lang;h.classList.add("js")})()</script>
+<script src="assets/js/boot.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap">
@@ -107,6 +107,17 @@
         <div class="competition"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#heart"/></svg><h3><span lang="mr">देशी गोवंशाच्या विशेष स्पर्धा</span><span lang="en">Special indigenous cattle competitions</span></h3></div>
         <div class="competition"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#leaf"/></svg><h3><span lang="mr">उत्कृष्ट मुरघास गुणवत्ता स्पर्धा</span><span lang="en">Best silage quality competition</span></h3></div>
       </div>
+    </div>
+  </section>
+
+  <!-- UPCOMING (managed from the admin panel; hidden when there are none) -->
+  <section class="section" id="upcoming" aria-labelledby="up-h" data-hide-empty hidden>
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow"><span lang="mr">आगामी</span><span lang="en">Coming up</span></p>
+        <h2 id="up-h"><span lang="mr">आगामी चर्चासत्रे व कार्यक्रम</span><span lang="en">Upcoming seminars &amp; events</span></h2>
+      </div>
+      <div data-render="upcomingEvents"></div>
     </div>
   </section>
 

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PBFA Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f3322">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/images/logos/pbfa-seal-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/css/variables.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/components.css">
+<link rel="stylesheet" href="admin.css">
+<script src="../assets/vendor/supabase-2.119.2.js"></script>
+<script type="module" src="admin.js"></script>
+</head>
+<body class="admin">
+
+<!-- Shown while checking the session -->
+<main class="auth-shell" data-view="loading">
+  <div class="auth-card"><p class="muted">Loading…</p></div>
+</main>
+
+<!-- Backend not configured yet -->
+<main class="auth-shell" data-view="setup" hidden>
+  <div class="auth-card">
+    <img class="auth-logo" src="../assets/images/logos/pbfa-seal-96.png" width="64" height="64" alt="PBFA">
+    <h1>Admin panel not connected yet</h1>
+    <p>The website is not connected to its Supabase database yet. Add the Project URL and the public (anon) key to
+      <code>assets/js/config.js</code> – see <strong>ADMIN-GUIDE.md</strong>, “One-time setup”.</p>
+    <a class="btn btn--outline" href="../index.html">← Back to website</a>
+  </div>
+</main>
+
+<!-- Sign in -->
+<main class="auth-shell" data-view="login" hidden>
+  <form class="auth-card" id="login-form" novalidate>
+    <img class="auth-logo" src="../assets/images/logos/pbfa-seal-96.png" width="64" height="64" alt="PBFA">
+    <h1>PBFA Admin</h1>
+    <p class="muted">Only approved PBFA admins can sign in.</p>
+    <div class="field"><label for="login-email">E-mail</label><input id="login-email" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="login-password">Password</label><input id="login-password" type="password" autocomplete="current-password" required></div>
+    <button class="btn btn--primary btn--block" type="submit">Sign in</button>
+    <p class="form-msg" role="alert"></p>
+    <button class="link-btn" type="button" data-go="reset">Forgot password?</button>
+  </form>
+</main>
+
+<!-- Request password reset -->
+<main class="auth-shell" data-view="reset" hidden>
+  <form class="auth-card" id="reset-form" novalidate>
+    <h1>Reset password</h1>
+    <p class="muted">Enter your admin e-mail. If it belongs to an admin, you will receive a link to set a new password.</p>
+    <div class="field"><label for="reset-email">E-mail</label><input id="reset-email" type="email" autocomplete="username" required></div>
+    <button class="btn btn--primary btn--block" type="submit">Send reset link</button>
+    <p class="form-msg" role="status"></p>
+    <button class="link-btn" type="button" data-go="login">← Back to sign in</button>
+  </form>
+</main>
+
+<!-- Set a new password (after invite or reset link) -->
+<main class="auth-shell" data-view="set-password" hidden>
+  <form class="auth-card" id="password-form" novalidate>
+    <h1>Choose your password</h1>
+    <p class="muted">At least 10 characters. Use a phrase you don’t use anywhere else.</p>
+    <div class="field"><label for="new-password">New password</label><input id="new-password" type="password" autocomplete="new-password" minlength="10" required></div>
+    <div class="field"><label for="new-password2">Repeat password</label><input id="new-password2" type="password" autocomplete="new-password" minlength="10" required></div>
+    <button class="btn btn--primary btn--block" type="submit">Save password</button>
+    <p class="form-msg" role="alert"></p>
+  </form>
+</main>
+
+<!-- 2-step verification: first-time setup -->
+<main class="auth-shell" data-view="mfa-enroll" hidden>
+  <form class="auth-card" id="enroll-form" novalidate>
+    <h1>Set up 2-step verification</h1>
+    <ol class="mini-steps">
+      <li>Install <strong>Google Authenticator</strong> or <strong>Microsoft Authenticator</strong> on your phone.</li>
+      <li>In the app, tap <strong>+</strong> → <strong>Scan a QR code</strong>, and scan the code below.</li>
+      <li>Type the 6-digit code the app shows.</li>
+    </ol>
+    <div class="qr"><img id="qr-img" alt="QR code for your authenticator app" width="200" height="200"></div>
+    <details class="secret"><summary>Can’t scan? Enter this key manually</summary><code id="qr-secret"></code></details>
+    <div class="field"><label for="enroll-code">6-digit code</label><input id="enroll-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+    <button class="btn btn--primary btn--block" type="submit">Verify and continue</button>
+    <p class="form-msg" role="alert"></p>
+    <button class="link-btn" type="button" data-action="signout">Sign out</button>
+  </form>
+</main>
+
+<!-- 2-step verification: each sign-in -->
+<main class="auth-shell" data-view="mfa-verify" hidden>
+  <form class="auth-card" id="verify-form" novalidate>
+    <h1>2-step verification</h1>
+    <p class="muted">Open your authenticator app and enter the 6-digit code for PBFA.</p>
+    <div class="field"><label for="verify-code">6-digit code</label><input id="verify-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+    <button class="btn btn--primary btn--block" type="submit">Verify</button>
+    <p class="form-msg" role="alert"></p>
+    <button class="link-btn" type="button" data-action="signout">Sign out</button>
+  </form>
+</main>
+
+<!-- Signed in, but not an admin -->
+<main class="auth-shell" data-view="not-admin" hidden>
+  <div class="auth-card">
+    <h1>No admin access</h1>
+    <p>This account is not an approved PBFA admin. Ask the owner to invite you.</p>
+    <button class="btn btn--outline" type="button" data-action="signout">Sign out</button>
+  </div>
+</main>
+
+<!-- ================= The admin app ================= -->
+<div class="app" data-view="app" hidden>
+  <header class="app-bar">
+    <div class="app-bar__brand"><img src="../assets/images/logos/pbfa-seal-96.png" width="36" height="36" alt=""><strong>PBFA Admin</strong></div>
+    <div class="app-bar__user"><span id="who"></span><a class="btn btn--sm btn--outline" href="../index.html" target="_blank" rel="noopener">View site</a><button class="btn btn--sm btn--dark" type="button" data-action="signout">Sign out</button></div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" type="button" data-tab="events" aria-selected="true">Seminars &amp; Events</button>
+    <button role="tab" type="button" data-tab="news" aria-selected="false">News</button>
+    <button role="tab" type="button" data-tab="gallery" aria-selected="false">Gallery</button>
+    <button role="tab" type="button" data-tab="admins" aria-selected="false" data-owner-only hidden>Admins</button>
+    <button role="tab" type="button" data-tab="backup" aria-selected="false">Backup</button>
+  </nav>
+  <main class="app-main" id="app-main" tabindex="-1"></main>
+  <div class="toast" role="status" aria-live="polite"></div>
+</div>
+
+<!-- Edit dialog (events & news) -->
+<dialog class="editor" id="editor" aria-labelledby="editor-title">
+  <form method="dialog" id="editor-form" novalidate>
+    <header class="editor__head"><h2 id="editor-title">Edit</h2><button class="icon-btn" type="button" data-close aria-label="Close">✕</button></header>
+    <div class="editor__body" id="editor-fields"></div>
+    <footer class="editor__foot">
+      <p class="form-msg" role="alert"></p>
+      <button class="btn btn--outline" type="button" data-close>Cancel</button>
+      <button class="btn btn--primary" type="submit">Save</button>
+    </footer>
+  </form>
+</dialog>
+</body>
+</html>

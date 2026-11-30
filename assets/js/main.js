@@ -5,10 +5,10 @@ import { renderLayout } from "./components/layout.js";
 import { renderSections } from "./components/sections.js";
 import { initGalleryPage, initLightboxTriggers } from "./components/gallery.js";
 import { initForms } from "./components/forms.js";
-import { initLang } from "./lib/i18n.js";
+import { initLang, refreshLinks } from "./lib/i18n.js";
 
 function initReveal() {
-  const els = document.querySelectorAll(".reveal");
+  const els = document.querySelectorAll(".reveal:not(.is-visible)");
   if (!("IntersectionObserver" in window)) { els.forEach((el) => el.classList.add("is-visible")); return; }
   const io = new IntersectionObserver((entries) => {
     entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("is-visible"); io.unobserve(en.target); } });
@@ -17,9 +17,9 @@ function initReveal() {
 }
 
 renderLayout();
-renderSections();
-initGalleryPage();
+const rendering = Promise.all([renderSections(), initGalleryPage()]);
 initLightboxTriggers();
 initForms();
-initLang();      // last: rewrites links in all injected content
+initLang();      // rewrites links for the chosen language…
 initReveal();
+rendering.then(refreshLinks); // …and again once database content has arrived

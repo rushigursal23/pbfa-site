@@ -2,11 +2,21 @@
    Data-driven page sections. Any element with
    data-render="<name>" is filled by the matching renderer.
    ========================================================= */
-import { expo, seminarTimetable, pastSeminars } from "../data/events.js";
+import { expo, seminarTimetable } from "../data/events.js";
 import { stateOfficeBearers, advisoryBoard, districtChapters } from "../data/leadership.js";
-import { news } from "../data/news.js";
-import { gallery } from "../data/gallery.js";
+import { getNews, getGallery, getEvents, previewMode } from "../lib/content.js";
+import { setGalleryItems } from "./gallery.js";
 import { bi, esc, icon, formatPhone } from "../lib/dom.js";
+
+const draftBadge = (d) => (d ? `<span class="badge badge--pending">Draft</span> ` : "");
+const fmtDate = (iso) => {
+  if (!iso) return null;
+  const d = new Date(`${iso}T00:00:00`);
+  return {
+    en: d.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }),
+    mr: d.toLocaleDateString("mr-IN", { day: "numeric", month: "long", year: "numeric", numberingSystem: "latn" }),
+  };
+};
 
 const SEAL = "assets/images/logos/pbfa-seal-96.png";
 
@@ -126,33 +136,75 @@ function districtContacts(el) {
 }
 
 /* ---------- News / updates ---------- */
-function updates(el) {
-  el.innerHTML = `<div class="updates">${news.map((n) => `
-    <a class="update" href="${n.href}">
+async function updates(el) {
+  const { items } = await getNews(Number(el.dataset.limit || 4));
+  el.innerHTML = `<div class="updates">${items.map((n) => {
+    const tag = n.href ? "a" : "div";
+    const attrs = n.href ? ` href="${esc(n.href)}"${n.external ? ' target="_blank" rel="noopener"' : ""}` : "";
+    return `
+    <${tag} class="update"${attrs}>
       ${n.thumb
-        ? `<img class="update__thumb" src="${n.thumb}" alt="" width="88" height="88" loading="lazy">`
+        ? `<img class="update__thumb" src="${esc(n.thumb)}" alt="" width="88" height="88" loading="lazy">`
         : `<span class="update__thumb update__thumb--logo"><img src="${SEAL}" alt="" width="60" height="60" loading="lazy"></span>`}
       <div>
-        <span class="badge badge--saffron">${bi(n.tag)}</span>
+        ${draftBadge(n.draft)}<span class="badge badge--saffron">${bi(n.tag)}</span>
         <h3>${bi(n.title)}</h3>
         <p>${bi(n.text)}</p>
       </div>
-    </a>`).join("")}</div>`;
+    </${tag}>`;
+  }).join("")}</div>`;
 }
 
 /* ---------- Gallery preview (home) ---------- */
-function galleryPreview(el) {
-  const items = gallery.slice(0, Number(el.dataset.limit || 3));
+async function galleryPreview(el) {
+  const { items: all } = await getGallery();
+  setGalleryItems(all);
+  const items = all.slice(0, Number(el.dataset.limit || 3));
   el.innerHTML = `<div class="gallery" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))">${items.map((g, i) => `
     <figure class="gallery__item">
       <button class="gallery__btn${g.contain ? " gallery__btn--contain" : ""}" type="button" data-lightbox-index="${i}" aria-label="${esc(g.caption.en)}">
-        <img src="${g.thumb}" alt="${esc(g.caption.en)}" width="480" height="600" loading="lazy">
+        <img src="${esc(g.thumb)}" alt="${esc(g.caption.en)}" width="480" height="600" loading="lazy">
       </button>
     </figure>`).join("")}</div>`;
 }
 
+/* ---------- Event cards (DB-managed seminars & events) ---------- */
+const eventCard = (e) => {
+  const date = fmtDate(e.date);
+  return `
+  <article class="event-card">
+    ${e.poster
+      ? `<button class="event-card__poster" type="button" data-lightbox-src="${esc(e.poster)}" data-lightbox-caption="${esc(e.title.en)}" aria-label="View poster: ${esc(e.title.en)}"><img src="${esc(e.poster)}" alt="" loading="lazy" width="480" height="600"></button>`
+      : `<div class="event-card__poster event-card__poster--empty"><img src="${SEAL}" alt="" width="64" height="64" loading="lazy"></div>`}
+    <div class="event-card__body">
+      <div>${draftBadge(e.draft)}${date ? `<span class="badge">${icon("calendar")}${bi(date)}${e.time ? ` · ${esc(e.time)}` : ""}</span>` : ""}</div>
+      <h3>${bi(e.title)}</h3>
+      ${e.venue.en ? `<p class="event-card__venue">${icon("map-pin")}<span>${bi(e.venue)}</span></p>` : ""}
+      ${e.description.en ? `<p class="event-card__desc">${bi(e.description)}</p>` : ""}
+      ${e.registration && !e.isPast ? `<a class="btn btn--primary btn--sm" href="${esc(e.registration)}" target="_blank" rel="noopener">${bi({ en: "Register", mr: "नोंदणी करा" })}${icon("external")}</a>` : ""}
+    </div>
+  </article>`;
+};
+
+let eventsPromise = null;
+const loadEvents = () => (eventsPromise ||= getEvents());
+
+/* Upcoming events list – the whole section stays hidden when there are none */
+async function upcomingEvents(el) {
+  const { upcoming } = await loadEvents();
+  const section = el.closest("[data-hide-empty]");
+  if (!upcoming.length) { if (section) section.hidden = true; return; }
+  if (section) section.hidden = false;
+  el.innerHTML = `<div class="event-grid">${upcoming.map(eventCard).join("")}</div>`;
+}
+
 /* ---------- Past seminars ---------- */
-function seminarReports(el) {
+async function seminarReports(el) {
+  const { past: pastSeminars, source } = await loadEvents();
+  if (source === "db" && pastSeminars.length) {
+    el.innerHTML = `<div class="event-grid">${pastSeminars.map(eventCard).join("")}</div>`;
+    return;
+  }
   if (!pastSeminars.length) {
     el.innerHTML = `<div class="notice notice--info">${icon("image")}<p>${bi({
       en: "Seminar reports – with dates, speakers and photographs – will be published here after each seminar.",
@@ -169,13 +221,21 @@ function seminarReports(el) {
 }
 
 export const renderers = {
-  timetable, expoHighlights, countdown, daysLeft, leadership, districts, districtContacts, updates, galleryPreview, seminarReports,
+  timetable, expoHighlights, countdown, daysLeft, leadership, districts, districtContacts, updates, galleryPreview, seminarReports, upcomingEvents,
 };
 
+/** Runs every renderer; resolves when the async (database) ones have finished. */
 export function renderSections(root = document) {
+  const jobs = [];
   root.querySelectorAll("[data-render]").forEach((el) => {
     const fn = renderers[el.dataset.render];
-    if (fn) fn(el);
-    else console.warn("PBFA: unknown renderer", el.dataset.render);
+    if (!fn) { console.warn("PBFA: unknown renderer", el.dataset.render); return; }
+    try { jobs.push(Promise.resolve(fn(el)).catch((err) => console.error("PBFA renderer failed:", el.dataset.render, err))); }
+    catch (err) { console.error("PBFA renderer failed:", el.dataset.render, err); }
   });
+  if (previewMode) {
+    document.body.insertAdjacentHTML("afterbegin",
+      `<div class="preview-bar" role="status">Preview mode – drafts are shown only to signed-in admins. <a href="admin/">Back to admin</a></div>`);
+  }
+  return Promise.all(jobs);
 }
