@@ -2,6 +2,7 @@
    Data-driven page sections. Any element with
    data-render="<name>" is filled by the matching renderer.
    ========================================================= */
+import { organization as org } from "../data/organization.js";
 import { expo, seminarTimetable } from "../data/events.js";
 import { stateOfficeBearers, advisoryBoard, districtChapters } from "../data/leadership.js";
 import { getNews, getGallery, getEvents, previewMode } from "../lib/content.js";
@@ -135,6 +136,15 @@ function districtContacts(el) {
     <div class="leaders">${d.members.map((m) => leaderCard(m)).join("")}</div>`).join("");
 }
 
+/* State office address and phone (contact page) – only shown once supplied in organization.js */
+function officeContact(el) {
+  const { address, phone } = org.contact;
+  const card = (tag, attrs, ic, label, value) => `<${tag} class="contact-card"${attrs}><span class="contact-card__icon">${icon(ic)}</span>
+    <span><span class="contact-card__label">${bi(label)}</span><span class="contact-card__value">${value}</span></span></${tag}>`;
+  el.innerHTML = (address ? card("div", "", "map-pin", { en: "Office address", mr: "कार्यालयाचा पत्ता" }, bi(address)) : "")
+    + (phone ? card("a", ` href="tel:+91${esc(phone)}"`, "phone", { en: "Phone", mr: "फोन" }, esc(formatPhone(phone))) : "");
+}
+
 /* ---------- News / updates ---------- */
 async function updates(el) {
   const { items } = await getNews(Number(el.dataset.limit || 4));
@@ -221,7 +231,7 @@ async function seminarReports(el) {
 }
 
 export const renderers = {
-  timetable, expoHighlights, countdown, daysLeft, leadership, districts, districtContacts, updates, galleryPreview, seminarReports, upcomingEvents,
+  timetable, expoHighlights, countdown, daysLeft, leadership, districts, districtContacts, officeContact, updates, galleryPreview, seminarReports, upcomingEvents,
 };
 
 /** Runs every renderer; resolves when the async (database) ones have finished. */

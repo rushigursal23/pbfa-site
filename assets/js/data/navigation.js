@@ -10,5 +10,8 @@ export const navigation = [
 ];
 
 export const footerLinks = [
+  { href: "terms.html", en: "Terms & Conditions", mr: "अटी व शर्ती" },
+  { href: "refund-policy.html", en: "Cancellation & Refund", mr: "रद्दीकरण व परतावा" },
+  { href: "delivery-policy.html", en: "Shipping & Delivery", mr: "वितरण धोरण" },
   { href: "privacy.html", en: "Privacy Policy", mr: "गोपनीयता धोरण" },
 ];

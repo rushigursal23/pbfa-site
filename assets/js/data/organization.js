@@ -27,9 +27,9 @@ export const organization = {
     // CONFIRM: spelling "maharastra" (without the second "h") is exactly as supplied.
     email: "pbfamaharastra@gmail.com",
     instagram: { handle: "@pbfa_maharashtra_official", url: "https://www.instagram.com/pbfa_maharashtra_official/" },
-    phone: null,     // CONFIRM: no state-level phone number supplied yet
+    phone: null,     // e.g. "9876543210" – shown on the Contact page once filled in
     whatsapp: null,  // CONFIRM: no WhatsApp number / community link supplied yet
-    address: null,   // CONFIRM: no office address supplied yet
+    address: null,   // e.g. { en: "…", mr: "…" } – shown on the Contact page once filled in
   },
 
   membership: {
@@ -39,6 +39,6 @@ export const organization = {
   },
 
   site: {
-    url: null, // CONFIRM: final domain not known yet – then make og:image / canonical URLs absolute in each page <head>
+    url: "https://pbfamaharashtra.com",
   },
 };

@@ -91,3 +91,9 @@
 /* ---------- 404 ---------- */
 .not-found { min-height: 60vh; display: grid; place-items: center; text-align: center; }
 .not-found b { font-family: var(--font-serif); font-size: clamp(4rem, 3rem + 6vw, 8rem); color: var(--sand-300); line-height: 1; }
+
+/* ---------- Policy pages ---------- */
+.policy h2 { font-family: var(--font-sans); font-size: var(--fs-h3); margin-top: 2rem; }
+.policy h2:first-child { margin-top: 0; }
+.fee-card__foot a { color: var(--gold-300); }
+.footer-bottom a { display: inline-block; padding: .35rem 0; }
