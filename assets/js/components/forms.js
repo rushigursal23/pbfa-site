@@ -19,7 +19,8 @@ const MSG = {
 };
 
 export function initForms() {
-  $$("form[data-netlify]").forEach((form) => {
+  // Not [data-netlify]: Netlify removes that attribute from the published page
+  $$("form.form[name]").forEach((form) => {
     const status = form.querySelector(".form-status");
     const btn = form.querySelector('[type="submit"]');
     form.addEventListener("submit", async (e) => {

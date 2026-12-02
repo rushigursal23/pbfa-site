@@ -15,11 +15,12 @@ export const currentLang = () => document.documentElement.dataset.lang || DEFAUL
 function rewriteLinks(lang) {
   $$('a[href]').forEach((a) => {
     const raw = a.getAttribute("href");
-    if (!/^[\w-]+\.html(\?[^#]*)?(#.*)?$/.test(raw)) return; // internal page links only
+    // Internal page links only: "about.html", and "/about" or "/" (Netlify may shorten links)
+    if (!/^([\w-]+\.html|\/[\w-]*(\.html)?)(\?[^#]*)?(#.*)?$/.test(raw) || /^\/admin\b/.test(raw)) return;
     const url = new URL(raw, location.href);
     if (lang === DEFAULT_LANG) url.searchParams.delete("lang");
     else url.searchParams.set("lang", lang);
-    a.setAttribute("href", url.pathname.split("/").pop() + url.search + url.hash);
+    a.setAttribute("href", (raw.startsWith("/") ? url.pathname : url.pathname.split("/").pop()) + url.search + url.hash);
   });
 }
 
