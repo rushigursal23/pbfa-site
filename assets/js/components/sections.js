@@ -142,7 +142,7 @@ function officeContact(el) {
   const card = (tag, attrs, ic, label, value) => `<${tag} class="contact-card"${attrs}><span class="contact-card__icon">${icon(ic)}</span>
     <span><span class="contact-card__label">${bi(label)}</span><span class="contact-card__value">${value}</span></span></${tag}>`;
   el.innerHTML = (address ? card("div", "", "map-pin", { en: "Office address", mr: "कार्यालयाचा पत्ता" }, bi(address)) : "")
-    + (phone ? card("a", ` href="tel:+91${esc(phone)}"`, "phone", { en: "Phone", mr: "फोन" }, esc(formatPhone(phone))) : "");
+    + (phone ? card("a", ` href="tel:+91${esc(phone)}"`, "phone", { en: "Phone", mr: "फोन" }, `+91 ${esc(formatPhone(phone))}`) : "");
 }
 
 /* ---------- News / updates ---------- */

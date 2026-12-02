@@ -364,3 +364,10 @@ a.fact--link:hover .fact__more .icon { transform: translateX(3px); }
 /* Admin preview banner on public pages */
 .preview-bar { position: sticky; top: 0; z-index: 90; padding: .55rem 1rem; text-align: center; background: #fff4d6; color: #5c4300; font-weight: 700; font-size: .9rem; border-bottom: 1px solid #f0dca8; }
 .preview-bar a { color: inherit; }
+
+/* Small phones: keep the e-mail address and Instagram handle on one line */
+@media (max-width: 420px) {
+  .contact-card { padding: var(--s-4); gap: var(--s-3); }
+  .contact-card__icon { width: 44px; height: 44px; }
+  .contact-card__value { font-size: .95rem; }
+}

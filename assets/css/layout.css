@@ -146,3 +146,5 @@ body.no-scroll { overflow: hidden; }
 }
 .footer-bottom a { color: inherit; }
 .drawer__foot .lang-switch { justify-self: start; }
+.footer-address { display: flex; gap: .55rem; align-items: flex-start; padding: .3rem 0; line-height: 1.55; }
+.footer-address .icon { margin-top: .2rem; }

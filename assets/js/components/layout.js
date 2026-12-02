@@ -5,7 +5,7 @@
 import { organization as org } from "../data/organization.js";
 import { navigation, footerLinks } from "../data/navigation.js";
 import { expo } from "../data/events.js";
-import { bi, esc, icon, $, $$ } from "../lib/dom.js";
+import { bi, esc, icon, formatPhone, $, $$ } from "../lib/dom.js";
 
 const SEAL = "assets/images/logos/pbfa-seal-96.png";
 
@@ -109,6 +109,8 @@ function footer() {
         <div>
           <h3>${bi({ en: "Contact", mr: "संपर्क" })}</h3>
           <ul class="footer-contact">
+            ${c.address ? `<li class="footer-address">${icon("map-pin")}<span>${bi(c.address)}</span></li>` : ""}
+            ${c.phone ? `<li><a href="tel:+91${esc(c.phone)}">${icon("phone")}+91 ${esc(formatPhone(c.phone))}</a></li>` : ""}
             <li><a href="mailto:${c.email}">${icon("mail")}${esc(c.email)}</a></li>
             <li><a href="${c.instagram.url}" target="_blank" rel="noopener">${icon("instagram")}${esc(c.instagram.handle)}</a></li>
           </ul>
