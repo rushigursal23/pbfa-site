@@ -52,12 +52,15 @@
     Cache-Control = "no-store"
     Referrer-Policy = "no-referrer"
 
-[[headers]]
-  for = "/assets/images/*"
-  [headers.values]
-    Cache-Control = "public, max-age=2592000"
-
+# Scripts, styles and icons: the browser asks "has this changed?" on every visit,
+# so updates show immediately (unchanged files are not downloaded again).
 [[headers]]
   for = "/assets/*"
   [headers.values]
-    Cache-Control = "public, max-age=3600, must-revalidate"
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# Photos and logos: kept for a day. Must stay below the rule above (the last match wins).
+[[headers]]
+  for = "/assets/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
