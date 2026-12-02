@@ -28,7 +28,7 @@ export const organization = {
     email: "pbfamaharastra@gmail.com",
     instagram: { handle: "@pbfa_maharashtra_official", url: "https://www.instagram.com/pbfa_maharashtra_official/" },
     phone: "9518797233", // shown on the Contact page and in the footer
-    whatsapp: null,  // CONFIRM: no WhatsApp number / community link supplied yet
+    whatsapp: "9518797233", // floating WhatsApp button on every page (null hides it)
     // As printed on the certificate PBFA supplied. Marathi is a transliteration.
     address: {
       en: "Mu. Po. Nimgaonjaali, Ashvi Bk, Tal. Sangamner, Dist. Ahilyanagar, Maharashtra 413714",

@@ -148,3 +148,15 @@ body.no-scroll { overflow: hidden; }
 .drawer__foot .lang-switch { justify-self: start; }
 .footer-address { display: flex; gap: .55rem; align-items: flex-start; padding: .3rem 0; line-height: 1.55; }
 .footer-address .icon { margin-top: .2rem; }
+
+/* ---------- Floating WhatsApp button ----------
+   Sits above the "Powered by Netlify" badge (92px tall, bottom right).
+   Below the mobile menu (80) and image viewer (100). */
+.wa-float {
+  position: fixed; right: 16px; bottom: 100px; z-index: 40; display: grid; place-items: center; width: 58px; height: 58px;
+  border-radius: 50%; background: #25d366; color: #fff; box-shadow: 0 6px 20px rgba(10, 36, 24, .32); transition: background-color .2s, box-shadow .2s;
+}
+.wa-float:hover { background: #1ebe5b; color: #fff; box-shadow: 0 8px 26px rgba(10, 36, 24, .42); }
+.wa-float:focus-visible { border-radius: 50%; }
+.wa-float .icon { width: 32px; height: 32px; }
+@media print { .wa-float { display: none; } }

@@ -88,7 +88,7 @@ body { font-variant-numeric: lining-nums; }
    Letter-spacing breaks Devanagari conjuncts/matras and there is no true
    Devanagari italic (browsers fake a slant), so neutralise both for Marathi. */
 body [lang="mr"] { letter-spacing: 0 !important; }
-body [lang="mr"] em, em[lang="mr"] { font-style: normal; }
+body [lang="mr"] em, em[lang="mr"] { font-style: normal !important; }
 .eyebrow [lang="mr"] { font-size: 1.08em; }
 
 /* Sticky side column – only when it really sits beside its content (2 columns).

@@ -124,6 +124,17 @@ function footer() {
   </footer>`;
 }
 
+/* Floating WhatsApp button. One link per language (CSS shows the active one),
+   each opening a chat with a short ready-made message. */
+function whatsappButton() {
+  const number = org.contact.whatsapp;
+  if (!number) return "";
+  const link = (lang, label, text) => `
+  <a class="wa-float" lang="${lang}" href="https://wa.me/91${esc(number)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener" aria-label="${label}" title="${label}">${icon("whatsapp", "icon--fill")}</a>`;
+  return link("en", "Chat with PBFA on WhatsApp", "Hello PBFA, I have a question.")
+    + link("mr", "PBFA शी WhatsApp वर बोला", "नमस्कार PBFA, मला माहिती हवी आहे.");
+}
+
 function initDrawer() {
   const drawer = $("#drawer");
   const openBtn = $(".site-header .menu-toggle");
@@ -163,7 +174,7 @@ export function renderLayout() {
   const headSlot = $("#site-header-slot");
   const footSlot = $("#site-footer-slot");
   if (headSlot) headSlot.outerHTML = header(page);
-  if (footSlot) footSlot.outerHTML = footer();
+  if (footSlot) footSlot.outerHTML = footer() + whatsappButton();
   initDrawer();
   const hdr = $(".site-header");
   const onScroll = () => hdr && hdr.classList.toggle("is-scrolled", scrollY > 8);
