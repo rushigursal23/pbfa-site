@@ -2,9 +2,9 @@
 [build]
   publish = "."
 
-# Keep links as written (about.html), so they match the sitemap and canonical addresses
+# Short addresses: /about instead of /about.html (old .html links keep working)
 [build.processing.html]
-  pretty_urls = false
+  pretty_urls = true
 
 # Old membership address → new page
 [[redirects]]

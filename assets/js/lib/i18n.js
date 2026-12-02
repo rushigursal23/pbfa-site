@@ -15,13 +15,21 @@ export const currentLang = () => document.documentElement.dataset.lang || DEFAUL
 function rewriteLinks(lang) {
   $$('a[href]').forEach((a) => {
     const raw = a.getAttribute("href");
-    // Internal page links only: "about.html", and "/about" or "/" (Netlify may shorten links)
-    if (!/^([\w-]+\.html|\/[\w-]*(\.html)?)(\?[^#]*)?(#.*)?$/.test(raw) || /^\/admin\b/.test(raw)) return;
+    // Internal page links only: "about.html", "about", "/about", "./" or "/"
+    if (!/^(\.\/|\/?[\w-]+(\.html)?|\/)(\?[^#]*)?(#.*)?$/.test(raw) || /^\/?admin\b/.test(raw)) return;
     const url = new URL(raw, location.href);
     if (lang === DEFAULT_LANG) url.searchParams.delete("lang");
     else url.searchParams.set("lang", lang);
-    a.setAttribute("href", (raw.startsWith("/") ? url.pathname : url.pathname.split("/").pop()) + url.search + url.hash);
+    const path = raw.startsWith("/") ? url.pathname : url.pathname.split("/").pop();
+    a.setAttribute("href", (shortPath(path) || "./") + url.search + url.hash);
   });
+}
+
+/** "about.html" → "about", "index.html" → "". Kept as files on localhost,
+    because the simple preview server cannot open pages without ".html". */
+function shortPath(path) {
+  if (location.hostname === "localhost") return path;
+  return path.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "");
 }
 
 export function setLang(lang) {
