@@ -160,3 +160,7 @@ body.no-scroll { overflow: hidden; }
 .wa-float:focus-visible { border-radius: 50%; }
 .wa-float .icon { width: 32px; height: 32px; }
 @media print { .wa-float { display: none; } }
+
+/* Desktop: never cut off "Maharashtra State" beside the logo */
+@media (min-width: 1140px) { .brand { flex: none; } .brand__full { max-width: none; } }
+@media (min-width: 1140px) and (max-width: 1279px) { .nav__link { padding-inline: .5rem; font-size: .88rem; } .site-header__inner { gap: .6rem; } .site-header .brand { margin-right: 0; } }

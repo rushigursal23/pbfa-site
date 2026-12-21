@@ -4,7 +4,7 @@
    ========================================================= */
 import { organization as org } from "../data/organization.js";
 import { expo, seminarTimetable } from "../data/events.js";
-import { stateOfficeBearers, advisoryBoard, districtChapters } from "../data/leadership.js";
+import { stateOfficeBearers, stateMembers, districtChapters } from "../data/leadership.js";
 import { getNews, getGallery, getEvents, previewMode } from "../lib/content.js";
 import { setGalleryItems } from "./gallery.js";
 import { bi, esc, icon, formatPhone } from "../lib/dom.js";
@@ -98,7 +98,7 @@ function daysLeft(el) {
 const leaderCard = (p, featured = false) => `
   <article class="leader${featured ? " leader--featured" : ""}">
     ${p.photo
-      ? `<img class="leader__avatar" src="${p.photo}" alt="" width="60" height="60" loading="lazy">`
+      ? `<img class="leader__avatar" src="${esc(p.photo)}" alt="${esc(p.name.en)}" width="72" height="72" loading="lazy">`
       : `<span class="leader__avatar" aria-hidden="true">${esc(p.initial)}</span>`}
     <div>
       <span class="leader__role">${bi(p.role)}</span>
@@ -107,12 +107,24 @@ const leaderCard = (p, featured = false) => `
     </div>
   </article>`;
 
+/* Portrait card for the state office-bearers */
+const officerCard = (p) => `
+  <article class="officer">
+    ${p.photo
+      ? `<img class="officer__photo" src="${esc(p.photo)}" alt="${esc(p.name.en)}" width="480" height="480" loading="lazy">`
+      : `<span class="officer__photo officer__photo--empty" aria-hidden="true">${esc(p.initial)}</span>`}
+    <div class="officer__text">
+      <span class="leader__role">${bi(p.role)}</span>
+      <span class="leader__name">${bi(p.name)}</span>
+    </div>
+  </article>`;
+
 function leadership(el) {
   el.innerHTML = `
     <h3 class="group-title">${bi({ en: "State office-bearers", mr: "राज्यस्तरीय पदाधिकारी" })}</h3>
-    <div class="leaders">${stateOfficeBearers.map((p, i) => leaderCard(p, i < 2)).join("")}</div>
-    <h3 class="group-title">${bi({ en: "Advisory board", mr: "मार्गदर्शक मंडळ" })}</h3>
-    <div class="leaders">${advisoryBoard.map((p) => leaderCard(p)).join("")}</div>`;
+    <div class="officers">${stateOfficeBearers.map(officerCard).join("")}</div>
+    <h3 class="group-title">${bi({ en: "Committee members", mr: "कार्यकारिणी सदस्य" })}</h3>
+    <div class="leaders">${stateMembers.map((p) => leaderCard(p)).join("")}</div>`;
 }
 
 function districts(el) {

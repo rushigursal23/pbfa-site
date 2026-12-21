@@ -1,21 +1,29 @@
 /* =========================================================
-   Leadership. Marathi names exactly as supplied.
+   State committee – names, posts and ORDER exactly as in PBFA's signed
+   list ("उपस्थित सदस्य व स्वाक्षरी", scan of 2026-12-20).
    CONFIRM: English spellings of names are transliterations.
-   `initial` is shown in the avatar until real photos are supplied
-   (add  photo: "assets/images/leadership/<file>.jpg"  to show a photo).
+   To add a photo: save a square JPEG (480×480) in assets/images/leadership/
+   and add  photo: "assets/images/leadership/<file>.jpg"  to the person.
+   `initial` is shown until there is a photo.
    ========================================================= */
 export const stateOfficeBearers = [
-  { initial: "सं", role: { mr: "अध्यक्ष", en: "President" }, name: { mr: "श्री. संजय शिवाजी सालगुडे पाटील", en: "Shri. Sanjay Shivaji Salgude Patil" } },
-  { initial: "नि", role: { mr: "चेअरमन", en: "Chairman" }, name: { mr: "श्री. निलेश काशिनाथ दहे", en: "Shri. Nilesh Kashinath Dahe" } },
-  { initial: "ह", role: { mr: "व्हाईस चेअरमन", en: "Vice Chairman" }, name: { mr: "श्री. हरीश येडे", en: "Shri. Harish Yede" } },
-  { initial: "ह", role: { mr: "उपाध्यक्ष", en: "Vice President" }, name: { mr: "श्री. हनुमान पेचे", en: "Shri. Hanuman Peche" } },
-  { initial: "रा", role: { mr: "सचिव", en: "Secretary" }, name: { mr: "श्री. रामनाथ विष्णू वदक", en: "Shri. Ramnath Vishnu Vadak" } },
-  { initial: "वा", role: { mr: "खजिनदार", en: "Treasurer" }, name: { mr: "श्री. वामन इंद्रजित गायकवाड", en: "Shri. Waman Indrajit Gaikwad" } },
+  { initial: "सं", role: { mr: "अध्यक्ष", en: "President" }, name: { mr: "श्री. संजय शिवाजी सालगुडे", en: "Shri. Sanjay Shivaji Salgude" } },
+  { initial: "नि", role: { mr: "उपाध्यक्ष", en: "Vice President" }, name: { mr: "श्री. निलेश काशिनाथ दहे", en: "Shri. Nilesh Kashinath Dahe" } },
+  { initial: "रा", role: { mr: "सचिव", en: "Secretary" }, name: { mr: "श्री. रामनाथ विष्णु वदक", en: "Shri. Ramnath Vishnu Vadak" }, photo: "assets/images/leadership/ramnath-vadak.jpg" },
+  { initial: "ह", role: { mr: "सहसचिव", en: "Joint Secretary" }, name: { mr: "श्री. हरेश चंद्रकांत येडे", en: "Shri. Haresh Chandrakant Yede" } },
+  { initial: "वा", role: { mr: "खजिनदार", en: "Treasurer" }, name: { mr: "श्री. वामन इंद्रजीत गायकवाड", en: "Shri. Waman Indrajit Gaikwad" } },
 ];
 
-export const advisoryBoard = [
-  { initial: "ग", role: { mr: "ज्येष्ठ मार्गदर्शक", en: "Senior Mentor" }, name: { mr: "श्री. गजानन शेवाळे", en: "Shri. Gajanan Shewale" } },
-  { initial: "बा", role: { mr: "ज्येष्ठ सल्लागार", en: "Senior Advisor" }, name: { mr: "श्री. बाबासाहेब पवार", en: "Shri. Babasaheb Pawar" } },
+const member = { mr: "सदस्य", en: "Member" };
+export const stateMembers = [
+  { initial: "ह", role: member, name: { mr: "श्री. हनुमान सुग्रीव पेचे", en: "Shri. Hanuman Sugriv Peche" } },
+  { initial: "म", role: member, name: { mr: "श्री. महादेव विश्वनाथ घुगे", en: "Shri. Mahadev Vishwanath Ghuge" } },
+  { initial: "प्र", role: member, name: { mr: "श्री. प्रमोद महादेव भिलारे", en: "Shri. Pramod Mahadev Bhilare" } },
+  { initial: "बा", role: member, name: { mr: "श्री. बाबासाहेब भाऊसाहेब पवार", en: "Shri. Babasaheb Bhausaheb Pawar" } },
+  { initial: "ग", role: member, name: { mr: "श्री. गजानन शेवाळे", en: "Shri. Gajanan Shewale" } },
+  { initial: "चं", role: member, name: { mr: "श्री. चंदन विनायक संभेराव", en: "Shri. Chandan Vinayak Sambherao" } },
+  { initial: "अ", role: member, name: { mr: "श्री. अशोक बाळू हाके", en: "Shri. Ashok Balu Hake" } },
+  { initial: "प्र", role: member, name: { mr: "श्री. प्रविण अशोक जाधव", en: "Shri. Pravin Ashok Jadhav" } },
 ];
 
 /* District chapters – from the Chhatrapati Sambhajinagar district poster. */
