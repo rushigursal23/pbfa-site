@@ -5,13 +5,16 @@
 //   verify   → checks Razorpay's signature after the visitor pays
 //   webhook  → Razorpay tells us directly, even if the visitor closed the page
 //
+//   group_link → gives a signed-in owner the WhatsApp group link (admin panel)
+//
 // The amount is fixed here, never taken from the visitor's browser.
 //
 // Deploy: Edge Functions → Deploy a new function → Via Editor →
 //         name it  membership-payment  → paste this file → Deploy.
 //         Then turn OFF "Verify JWT" for this function: visitors and Razorpay
 //         are not logged in. The checks below protect it instead.
-// Secrets: SITE_URL, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET
+// Secrets: SITE_URL, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET,
+//          WHATSAPP_GROUP_LINK (https://chat.whatsapp.com/...)
 // =====================================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -20,6 +23,8 @@ const env = (k) => (Deno.env.get(k) || "").trim();
 const KEY_ID = env("RAZORPAY_KEY_ID");
 const KEY_SECRET = env("RAZORPAY_KEY_SECRET");
 const WEBHOOK_SECRET = env("RAZORPAY_WEBHOOK_SECRET");
+// The group link is given only after a confirmed payment, never in the website code.
+const GROUP_LINK = /^https:\/\/chat\.whatsapp\.com\/[\w?=&-]+$/.test(env("WHATSAPP_GROUP_LINK")) ? env("WHATSAPP_GROUP_LINK") : null;
 const MODE = KEY_ID.startsWith("rzp_live_") ? "live" : "test";
 
 const siteOrigin = (() => { try { return new URL(env("SITE_URL")).origin; } catch { return ""; } })();
@@ -106,7 +111,17 @@ async function verify(b) {
   if (!/^order_\w{6,40}$/.test(order) || !/^pay_\w{6,40}$/.test(payment)) return [400, { error: "invalid" }];
   if (!sameText(await hmacHex(KEY_SECRET, `${order}|${payment}`), String(b.razorpay_signature || ""))) return [400, { error: "signature" }];
   const status = await recordPayment(payment);
-  return [200, { paid: status === "captured", status }];
+  if (status !== "captured") return [200, { paid: false, status }];
+  const row = must(await db.from("members").select("member_no").eq("razorpay_order_id", order).maybeSingle());
+  return [200, { paid: true, status, member_no: row?.member_no || null, group_link: GROUP_LINK }];
+}
+
+async function groupLink(req) {
+  const auth = req.headers.get("authorization") || "";
+  if (!auth.startsWith("Bearer ")) return [401, { error: "login" }];
+  const asCaller = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: auth } } });
+  const { data: isOwner, error } = await asCaller.rpc("is_owner"); // owner + 2-step verification
+  return error || isOwner !== true ? [403, { error: "owner" }] : [200, { group_link: GROUP_LINK }];
 }
 
 async function webhook(req) {
@@ -137,7 +152,7 @@ Deno.serve(async (req) => {
     else if (origin && !allowedOrigins.includes(origin)) result = [403, { error: "origin" }];
     else {
       const b = await req.json().catch(() => ({}));
-      result = b.action === "create" ? await create(b) : b.action === "verify" ? await verify(b) : [400, { error: "action" }];
+      result = b.action === "create" ? await create(b) : b.action === "verify" ? await verify(b) : b.action === "group_link" ? await groupLink(req) : [400, { error: "action" }];
     }
   } catch (e) {
     console.error(String(e?.message || e)); // visible only in Supabase → Edge Functions → Logs

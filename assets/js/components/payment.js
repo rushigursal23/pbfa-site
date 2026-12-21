@@ -7,7 +7,7 @@
    ========================================================= */
 import { organization as org } from "../data/organization.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js";
-import { $$ } from "../lib/dom.js";
+import { $, $$, bi, esc, icon } from "../lib/dom.js";
 import { currentLang } from "../lib/i18n.js";
 
 const isLive = org.membership.onlinePayment === true;
@@ -16,10 +16,6 @@ export const paymentEnabled = isLive || new URLSearchParams(location.search).get
 const M = {
   wait: { en: "Please wait…", mr: "कृपया थांबा…" },
   checking: { en: "Checking your payment… please do not close this page.", mr: "पेमेंट तपासत आहोत… कृपया हे पान बंद करू नका." },
-  paid: {
-    en: "Payment received – thank you! PBFA will check your application and confirm your membership on WhatsApp. Your payment number: ",
-    mr: "पेमेंट मिळाले – धन्यवाद! PBFA आपला अर्ज तपासून WhatsApp वर सभासदत्वाची पुष्टी करेल. आपला पेमेंट क्रमांक: ",
-  },
   unsure: {
     en: "We could not confirm your payment yet. Please do NOT pay again. Contact PBFA with this payment number: ",
     mr: "आपल्या पेमेंटची पुष्टी अद्याप झाली नाही. कृपया पुन्हा पैसे भरू नका. या पेमेंट क्रमांकासह PBFA शी संपर्क साधा: ",
@@ -44,6 +40,7 @@ export function initPayment() {
   if (!paymentEnabled) return;
   $$("[data-pay]").forEach((el) => { el.hidden = el.dataset.pay !== "on"; });
   $$("[data-paytest]").forEach((el) => { el.hidden = isLive; });
+  restoreWelcome();
 }
 
 async function call(body) {
@@ -67,15 +64,54 @@ function loadCheckout() {
   }));
 }
 
+/* The proof of payment is kept on the member's own device, so the group button
+   is still there if they come back to this page. The server checks it again. */
+const SAVED = "pbfa-membership-payment";
+const remember = (v) => { try { v ? localStorage.setItem(SAVED, JSON.stringify(v)) : localStorage.removeItem(SAVED); } catch { /* private browsing */ } };
+const recall = () => { try { return JSON.parse(localStorage.getItem(SAVED)); } catch { return null; } };
+
+const isGroupLink = (u) => typeof u === "string" && /^https:\/\/chat\.whatsapp\.com\/[\w?=&-]+$/.test(u);
+
+function showWelcome(result, paymentId, focus) {
+  const panel = $("#apply");
+  $$(".wa-float").forEach((a) => { a.hidden = true; }); // it would cover the member number
+  panel.innerHTML = `
+    <div class="welcome">
+      <span class="welcome__tick">${icon("check")}</span>
+      <h2>${bi({ en: "Welcome to PBFA!", mr: "PBFA मध्ये आपले स्वागत!" })}</h2>
+      <p>${bi({ en: "Your payment of ₹1,100 was received and you are now a member.", mr: "आपले ₹1,100 शुल्क मिळाले असून आपण आता सभासद आहात." })}</p>
+      <dl>
+        ${result.member_no ? `<div><dt>${bi({ en: "Member number", mr: "सभासद क्रमांक" })}</dt><dd>${esc(result.member_no)}</dd></div>` : ""}
+        <div><dt>${bi({ en: "Payment number", mr: "पेमेंट क्रमांक" })}</dt><dd>${esc(paymentId)}</dd></div>
+      </dl>
+      ${isGroupLink(result.group_link)
+        ? `<a class="btn btn--wa" href="${esc(result.group_link)}" target="_blank" rel="noopener">${icon("whatsapp", "icon--fill")}${bi({ en: "Join the WhatsApp group", mr: "WhatsApp ग्रुपमध्ये सामील व्हा" })}</a>
+           <p class="field__hint">${bi({ en: "This link is for members only – please do not share it. Other group members will see your number.", mr: "ही लिंक फक्त सभासदांसाठी आहे – कृपया इतरांना पाठवू नका. ग्रुपमधील इतर सभासदांना आपला नंबर दिसेल." })}</p>`
+        : `<p>${bi({ en: "PBFA will send you the WhatsApp group link.", mr: "PBFA आपल्याला WhatsApp ग्रुपची लिंक पाठवेल." })}</p>`}
+      <p class="field__hint">${bi({ en: "Please take a screenshot of this page.", mr: "कृपया या पानाचा स्क्रीनशॉट घ्या." })}</p>
+    </div>`;
+  if (focus) { panel.tabIndex = -1; panel.focus({ preventScroll: true }); panel.scrollIntoView({ block: "start" }); }
+}
+
+/** A member who already paid on this device sees the group button again. */
+async function restoreWelcome() {
+  const saved = recall();
+  if (!saved || !$("#apply")) return;
+  try {
+    const r = await call({ action: "verify", ...saved });
+    if (r.paid) showWelcome(r, saved.razorpay_payment_id, false);
+  } catch (e) { if (e.code === "signature") remember(null); }
+}
+
 async function confirmPayment(response) {
   for (let i = 0; i < 4; i++) {
     try {
       const r = await call({ action: "verify", ...response });
-      if (r.paid) return true;
-    } catch (e) { if (e.code === "signature") return false; }
+      if (r.paid) return r;
+    } catch (e) { if (e.code === "signature") return null; }
     await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
   }
-  return false;
+  return null;
 }
 
 export async function payMembership(form) {
@@ -105,13 +141,13 @@ export async function payMembership(form) {
       handler: async (response) => {
         finished = true;
         say(t("checking"), "is-success");
-        const ok = await confirmPayment({
-          razorpay_order_id: response.razorpay_order_id, razorpay_payment_id: response.razorpay_payment_id, razorpay_signature: response.razorpay_signature,
-        });
-        say(t(ok ? "paid" : "unsure") + response.razorpay_payment_id, ok ? "is-success" : "is-error");
-        if (ok) form.reset();
+        const proof = { razorpay_order_id: response.razorpay_order_id, razorpay_payment_id: response.razorpay_payment_id, razorpay_signature: response.razorpay_signature };
+        remember(proof);
+        const result = await confirmPayment(proof);
+        if (result) return showWelcome(result, proof.razorpay_payment_id, true);
+        say(t("unsure") + proof.razorpay_payment_id, "is-error");
         done();
-        if (!ok) btn.disabled = true; // avoid an accidental second payment
+        btn.disabled = true; // avoid an accidental second payment
       },
       modal: { ondismiss: () => { if (!finished) { say(t("closed"), "is-error"); done(); } } },
     }).open();

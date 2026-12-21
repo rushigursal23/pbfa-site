@@ -8,7 +8,8 @@
 --   • New applications and payment results are written only by the
 --     "membership-payment" Edge Function, on the server.
 --   • Only OWNERS signed in with 2-step verification can see members. They can
---     change the approval status and notes, never the payment details.
+--     change notes, never the payment details.
+--   • Nobody approves by hand: a confirmed payment makes the person a member.
 -- =====================================================================
 
 create table if not exists public.members (
@@ -42,12 +43,19 @@ create index if not exists members_mobile_idx on public.members (mobile, created
 create sequence if not exists public.member_no_live_seq;
 create sequence if not exists public.member_no_test_seq;
 
--- Approval rules: only paid applications can be approved, and the member
--- number is given automatically (PBFA-2026-0001; TEST-0001 for test payments).
+-- A confirmed payment makes the applicant a member straight away and gives the
+-- member number (PBFA-2026-000001; TEST-0001 for test payments). A refund cancels it.
 create or replace function public.members_before_update() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   new.updated_at := now();
+  if new.payment_status is distinct from old.payment_status then
+    if new.payment_status = 'paid' and new.status = 'pending' then
+      new.status := 'approved';
+    elsif new.payment_status = 'refunded' then
+      new.status := 'rejected';
+    end if;
+  end if;
   if new.status is distinct from old.status then
     new.decided_at := now();
     new.decided_by := auth.uid();
@@ -71,11 +79,14 @@ drop trigger if exists members_before_update on public.members;
 create trigger members_before_update before update on public.members
   for each row execute function public.members_before_update();
 
+-- Anyone who had already paid before this rule existed becomes a member now.
+update public.members set status = 'approved' where payment_status = 'paid' and status = 'pending';
+
 -- ---------- Access ----------
 alter table public.members enable row level security;
 revoke all on public.members from anon, authenticated;
 grant select, delete on public.members to authenticated;
-grant update (status, admin_note, whatsapp_sent_at) on public.members to authenticated;
+grant update (admin_note, whatsapp_sent_at) on public.members to authenticated;
 
 drop policy if exists "members: owner read" on public.members;
 drop policy if exists "members: owner update" on public.members;

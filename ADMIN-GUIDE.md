@@ -170,5 +170,9 @@ function checks signatures instead). Secrets needed: `RAZORPAY_KEY_ID`, `RAZORPA
 **Go live:** put the Live keys and a Live webhook secret in Supabase, then set `onlinePayment: true` in
 `assets/js/data/organization.js`. The site refuses test keys for real visitors, and live keys on the test page.
 
-**Everyday use (owners only):** Admin → **Members** → approve a paid application (a member number is given automatically)
-→ **Send WhatsApp**. Refunds are made in the Razorpay dashboard and show here as "Refunded".
+**Extra secret:** `WHATSAPP_GROUP_LINK` = the group's invite link (`https://chat.whatsapp.com/...`). It is shown only after
+a confirmed payment. If it leaks, reset the link in WhatsApp and save the new one here.
+
+**Everyday use (owners only):** nothing to approve. A confirmed payment makes the person a member, gives a member number and
+shows them the group button. Admin → **Members** lists everyone; **Send group link** is for anyone who missed the button.
+Refunds are made in the Razorpay dashboard and show here as "Cancelled".

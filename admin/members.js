@@ -1,14 +1,14 @@
 /* =========================================================
-   Admin → Members (owner only): applications, payments, approval.
+   Admin → Members (owner only): members and payments.
    The database enforces who can see this and what can be changed
    (see supabase/payments.sql); this file is only the screen.
    ========================================================= */
 const PAY = { created: "Not paid", paid: "Paid", failed: "Payment failed", refunded: "Refunded" };
-const STATUS = { pending: "Waiting for approval", approved: "Approved", rejected: "Rejected" };
+const STATUS = { pending: "Not a member yet", approved: "Member", rejected: "Cancelled" };
 const FILTERS = [
-  ["todo", "To approve", (m) => m.payment_status === "paid" && m.status === "pending"],
   ["approved", "Members", (m) => m.status === "approved"],
   ["unpaid", "Not paid", (m) => ["created", "failed"].includes(m.payment_status)],
+  ["cancelled", "Cancelled", (m) => m.status === "rejected"],
   ["all", "All", () => true],
 ];
 const when = (iso) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
@@ -23,9 +23,10 @@ export async function loadMembers(sb) {
   }
 }
 
-export function whatsappLink(m) {
+export function whatsappLink(m, group) {
   const text = `नमस्कार ${m.name}, आपल्या PBFA सभासदत्वाची पुष्टी झाली आहे. सभासद क्रमांक: ${m.member_no}\n\n`
-    + `Hello ${m.name}, your PBFA membership is confirmed. Member number: ${m.member_no}\n\nhttps://pbfamaharashtra.com`;
+    + `Hello ${m.name}, your PBFA membership is confirmed. Member number: ${m.member_no}\n\n`
+    + (group ? `WhatsApp ग्रुप / group: ${group}` : "https://pbfamaharashtra.com");
   return `https://wa.me/91${m.mobile}?text=${encodeURIComponent(text)}`;
 }
 
@@ -50,11 +51,13 @@ export async function renderMembers({ sb, state, main, esc, toast, busy, friendl
     return;
   }
   if (!active()) return;
-  let filter = "todo", query = "";
+  let filter = "approved", query = "", group = null;
+  try { group = (await sb.functions.invoke("membership-payment", { body: { action: "group_link" } })).data?.group_link || null; } catch { /* message is sent without the link */ }
+  if (!active()) return;
 
   main.innerHTML = `
     <div class="panel-head">
-      <div><h1>Members</h1><p class="muted">Applications and payments from the website. Personal details – please do not share this list.</p></div>
+      <div><h1>Members</h1><p class="muted">Everyone who pays on the website becomes a member automatically. Personal details – please do not share this list.</p></div>
       <button class="btn btn--outline btn--sm" type="button" data-csv>Download list (Excel)</button>
     </div>
     <div class="uploader" style="border-style:solid">
@@ -86,9 +89,7 @@ export async function renderMembers({ sb, state, main, esc, toast, busy, friendl
           ${m.message ? `<p class="muted" style="margin:.4rem 0 0">${esc(m.message)}</p>` : ""}
         </div>
         <div class="row-actions">
-          ${m.payment_status === "paid" && m.status !== "approved" ? `<button class="btn btn--sm btn--primary" type="button" data-set="approved" data-id="${esc(m.id)}">Approve</button>` : ""}
-          ${m.status === "approved" ? `<a class="btn btn--sm btn--dark" href="${esc(whatsappLink(m))}" target="_blank" rel="noopener" data-wa="${esc(m.id)}">Send WhatsApp</a>` : ""}
-          ${m.status === "pending" && m.payment_status === "paid" ? `<button class="btn btn--sm btn--outline" type="button" data-set="rejected" data-id="${esc(m.id)}">Reject</button>` : ""}
+          ${m.status === "approved" ? `<a class="btn btn--sm btn--dark" href="${esc(whatsappLink(m, group))}" target="_blank" rel="noopener" data-wa="${esc(m.id)}">Send group link</a>` : ""}
           <button class="btn btn--sm btn--outline" type="button" data-del="${esc(m.id)}">Delete</button>
         </div>
       </li>`).join("") || `<li class="empty">${rows.length ? "Nothing in this list." : "No applications yet."}</li>`;
@@ -117,16 +118,8 @@ export async function renderMembers({ sb, state, main, esc, toast, busy, friendl
       return toast("List downloaded. Keep it private.");
     }
     if (d.wa) { if (await save(d.wa, { whatsapp_sent_at: new Date().toISOString() })) draw(); return; }
-    const m = rows.find((r) => r.id === (d.id || d.del));
+    const m = rows.find((r) => r.id === d.del);
     if (!m) return;
-    if (d.set) {
-      if (d.set === "rejected" && !confirm(`Reject ${m.name}? This does not refund the payment. Refunds are made in the Razorpay dashboard.`)) return;
-      await busy(b, async () => {
-        const r = await save(m.id, { status: d.set });
-        if (r) toast(d.set === "approved" ? `Approved. Member number ${r.member_no}.` : "Rejected.");
-      });
-      draw();
-    }
     if (d.del) {
       if (!confirm(`Delete ${m.name}’s record permanently? This cannot be undone.${m.payment_status === "paid" && m.mode === "live" ? " They have PAID – download the list first." : ""}`)) return;
       await busy(b, async () => {
