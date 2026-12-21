@@ -10,7 +10,7 @@ export const stateOfficeBearers = [
   { initial: "सं", role: { mr: "अध्यक्ष", en: "President" }, name: { mr: "श्री. संजय शिवाजी सालगुडे", en: "Shri. Sanjay Shivaji Salgude" } },
   { initial: "नि", role: { mr: "उपाध्यक्ष", en: "Vice President" }, name: { mr: "श्री. निलेश काशिनाथ दहे", en: "Shri. Nilesh Kashinath Dahe" } },
   { initial: "रा", role: { mr: "सचिव", en: "Secretary" }, name: { mr: "श्री. रामनाथ विष्णु वदक", en: "Shri. Ramnath Vishnu Vadak" }, photo: "assets/images/leadership/ramnath-vadak.jpg" },
-  { initial: "ह", role: { mr: "सहसचिव", en: "Joint Secretary" }, name: { mr: "श्री. हरेश चंद्रकांत येडे", en: "Shri. Haresh Chandrakant Yede" } },
+  { initial: "ह", role: { mr: "सहसचिव", en: "Joint Secretary" }, name: { mr: "श्री. हरेश चंद्रकांत येडे", en: "Shri. Haresh Chandrakant Yede" }, photo: "assets/images/leadership/haresh-yede.jpg" },
   { initial: "वा", role: { mr: "खजिनदार", en: "Treasurer" }, name: { mr: "श्री. वामन इंद्रजीत गायकवाड", en: "Shri. Vaman Indrajit Gaikwad" }, photo: "assets/images/leadership/vaman-gaikwad.jpg" },
 ];
 
