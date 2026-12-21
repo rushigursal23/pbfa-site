@@ -16,7 +16,7 @@ export const stateOfficeBearers = [
 
 const member = { mr: "सदस्य", en: "Member" };
 export const stateMembers = [
-  { initial: "ह", role: member, name: { mr: "श्री. हनुमान सुग्रीव पेचे", en: "Shri. Hanuman Sugriv Peche" } },
+  { initial: "ह", role: member, name: { mr: "श्री. हनुमान सुग्रीव पेचे", en: "Shri. Hanuman Sugriv Peche" }, photo: "assets/images/leadership/hanuman-peche.jpg" },
   { initial: "म", role: member, name: { mr: "श्री. महादेव विश्वनाथ घुगे", en: "Shri. Mahadev Vishwanath Ghuge" } },
   { initial: "प्र", role: member, name: { mr: "श्री. प्रमोद महादेव भिलारे", en: "Shri. Pramod Mahadev Bhilare" } },
   { initial: "बा", role: member, name: { mr: "श्री. बाबासाहेब भाऊसाहेब पवार", en: "Shri. Babasaheb Bhausaheb Pawar" }, photo: "assets/images/leadership/babasaheb-pawar.jpg" },
