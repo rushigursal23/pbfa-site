@@ -1,0 +1,122 @@
+/* =========================================================
+   Membership payment with Razorpay Checkout.
+   - Public visitors see it only when organization.membership.onlinePayment
+     is true. Until then, open  /membership?paytest=1  to test it.
+   - The fee and the result are decided on the server (Supabase function
+     "membership-payment"); this file only opens Razorpay's window.
+   ========================================================= */
+import { organization as org } from "../data/organization.js";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js";
+import { $$ } from "../lib/dom.js";
+import { currentLang } from "../lib/i18n.js";
+
+const isLive = org.membership.onlinePayment === true;
+export const paymentEnabled = isLive || new URLSearchParams(location.search).get("paytest") === "1";
+
+const M = {
+  wait: { en: "Please wait…", mr: "कृपया थांबा…" },
+  checking: { en: "Checking your payment… please do not close this page.", mr: "पेमेंट तपासत आहोत… कृपया हे पान बंद करू नका." },
+  paid: {
+    en: "Payment received – thank you! PBFA will check your application and confirm your membership on WhatsApp. Your payment number: ",
+    mr: "पेमेंट मिळाले – धन्यवाद! PBFA आपला अर्ज तपासून WhatsApp वर सभासदत्वाची पुष्टी करेल. आपला पेमेंट क्रमांक: ",
+  },
+  unsure: {
+    en: "We could not confirm your payment yet. Please do NOT pay again. Contact PBFA with this payment number: ",
+    mr: "आपल्या पेमेंटची पुष्टी अद्याप झाली नाही. कृपया पुन्हा पैसे भरू नका. या पेमेंट क्रमांकासह PBFA शी संपर्क साधा: ",
+  },
+  closed: {
+    en: "The payment was not completed. If money was deducted, do not pay again – contact PBFA. Otherwise you can try again.",
+    mr: "पेमेंट पूर्ण झाले नाही. पैसे कापले गेले असल्यास पुन्हा भरू नका – PBFA शी संपर्क साधा. अन्यथा पुन्हा प्रयत्न करू शकता.",
+  },
+  mobile: { en: "Please enter a correct 10-digit mobile number.", mr: "कृपया अचूक 10 अंकी मोबाईल नंबर लिहा." },
+  email: { en: "Please check the e-mail address.", mr: "कृपया ई-मेल पत्ता तपासा." },
+  invalid: { en: "Please check the details you entered.", mr: "कृपया भरलेली माहिती तपासा." },
+  already_paid: { en: "The fee has already been paid for this mobile number. Please contact PBFA.", mr: "या मोबाईल नंबरसाठी शुल्क आधीच भरले आहे. कृपया PBFA शी संपर्क साधा." },
+  too_many: { en: "Too many attempts. Please try again after an hour.", mr: "खूप वेळा प्रयत्न झाले. कृपया एका तासाने पुन्हा प्रयत्न करा." },
+  error: {
+    en: `Online payment could not be started. You have not been charged. Please try again, or e-mail ${org.contact.email}.`,
+    mr: `ऑनलाइन पेमेंट सुरू करता आले नाही. आपले पैसे कापलेले नाहीत. पुन्हा प्रयत्न करा किंवा ${org.contact.email} वर ई-मेल करा.`,
+  },
+};
+
+/** Show the payment wording instead of the "request only" wording. */
+export function initPayment() {
+  if (!paymentEnabled) return;
+  $$("[data-pay]").forEach((el) => { el.hidden = el.dataset.pay !== "on"; });
+  $$("[data-paytest]").forEach((el) => { el.hidden = isLive; });
+}
+
+async function call(body) {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/membership-payment`, {
+    method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY }, body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || "error"), { code: data.error });
+  return data;
+}
+
+let scriptPromise = null;
+function loadCheckout() {
+  return (scriptPromise ||= new Promise((resolve, reject) => {
+    if (window.Razorpay) return resolve();
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.onload = resolve;
+    s.onerror = () => { scriptPromise = null; s.remove(); reject(new Error("checkout")); };
+    document.head.appendChild(s);
+  }));
+}
+
+async function confirmPayment(response) {
+  for (let i = 0; i < 4; i++) {
+    try {
+      const r = await call({ action: "verify", ...response });
+      if (r.paid) return true;
+    } catch (e) { if (e.code === "signature") return false; }
+    await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+  }
+  return false;
+}
+
+export async function payMembership(form) {
+  const btn = form.querySelector('[type="submit"]');
+  const status = form.querySelector(".form-status");
+  const t = (k) => (M[k] || M.error)[currentLang()];
+  const say = (msg, cls) => { status.textContent = msg; status.className = `form-status ${cls}`; status.tabIndex = -1; status.focus(); };
+  const label = btn.innerHTML;
+  const done = () => { btn.disabled = false; btn.innerHTML = label; };
+  btn.disabled = true;
+  btn.textContent = t("wait");
+  status.className = "form-status";
+
+  try {
+    const data = Object.fromEntries(new FormData(form));
+    const [order] = await Promise.all([call({ action: "create", ...data }), loadCheckout()]);
+    // Never take test payments from real visitors, or real money on the test page
+    if ((order.mode === "live") !== isLive) throw new Error("mode");
+
+    let finished = false;
+    new window.Razorpay({
+      key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
+      name: "PBFA", description: "Membership fee (one-time)",
+      image: `${org.site.url}/assets/images/logos/pbfa-seal-192.png`,
+      prefill: { name: data.name, email: data.email || undefined, contact: `+91${order.mobile}` },
+      theme: { color: "#0f3322" },
+      handler: async (response) => {
+        finished = true;
+        say(t("checking"), "is-success");
+        const ok = await confirmPayment({
+          razorpay_order_id: response.razorpay_order_id, razorpay_payment_id: response.razorpay_payment_id, razorpay_signature: response.razorpay_signature,
+        });
+        say(t(ok ? "paid" : "unsure") + response.razorpay_payment_id, ok ? "is-success" : "is-error");
+        if (ok) form.reset();
+        done();
+        if (!ok) btn.disabled = true; // avoid an accidental second payment
+      },
+      modal: { ondismiss: () => { if (!finished) { say(t("closed"), "is-error"); done(); } } },
+    }).open();
+  } catch (e) {
+    say(t(e.code), "is-error");
+    done();
+  }
+}

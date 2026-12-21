@@ -39,7 +39,7 @@ export const organization = {
   membership: {
     feeInr: 1100,
     feeLabel: "₹1,100",
-    onlinePayment: false, // set true only once a real payment gateway is integrated and tested
+    onlinePayment: false, // true = visitors pay online. Only after LIVE Razorpay keys are in Supabase. Test at /membership?paytest=1
   },
 
   site: {

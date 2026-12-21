@@ -5,6 +5,7 @@ import { renderLayout } from "./components/layout.js";
 import { renderSections } from "./components/sections.js";
 import { initGalleryPage, initLightboxTriggers } from "./components/gallery.js";
 import { initForms } from "./components/forms.js";
+import { initPayment } from "./components/payment.js";
 import { initLang, refreshLinks } from "./lib/i18n.js";
 
 function initReveal() {
@@ -19,6 +20,7 @@ function initReveal() {
 renderLayout();
 const rendering = Promise.all([renderSections(), initGalleryPage()]);
 initLightboxTriggers();
+initPayment();
 initForms();
 initLang();      // rewrites links for the chosen language…
 initReveal();

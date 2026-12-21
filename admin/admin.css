@@ -91,3 +91,7 @@ table.admins { width: 100%; border-collapse: collapse; background: #fff; border-
 table.admins th, table.admins td { padding: .75rem 1rem; text-align: left; border-bottom: 1px solid var(--line); font-size: .95rem; }
 table.admins th { background: var(--sand-200); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
 @media (max-width: 640px) { table.admins thead { display: none; } table.admins td { display: block; border: 0; padding: .35rem 1rem; } table.admins tr { display: block; padding: .5rem 0; border-bottom: 1px solid var(--line); } }
+
+/* ---------- Members ---------- */
+.item--member { grid-template-columns: 1fr; }
+@media (min-width: 760px) { .item--member { grid-template-columns: 1fr auto; } }

@@ -156,3 +156,19 @@ Also good to know:
 | Headers | `netlify.toml`: strict Content-Security-Policy (only our own scripts), HSTS, X-Frame-Options DENY, no caching of `/admin` |
 | Secrets | Only the public anon key is in the site. The service-role key exists only inside the Supabase function. `.gitignore` blocks `.env` files |
 | Idle sessions | The admin panel signs out after 30 minutes without activity |
+
+---
+
+## Part E – Online membership payment (Razorpay)
+
+**Set up once:** run `supabase/payments.sql` in the SQL Editor. Deploy `supabase/functions/membership-payment/index.ts`
+as an Edge Function named `membership-payment`, with **Verify JWT turned off** (visitors and Razorpay are not logged in; the
+function checks signatures instead). Secrets needed: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `SITE_URL`.
+
+**Test:** open `/membership?paytest=1`. Ordinary visitors keep seeing the request form.
+
+**Go live:** put the Live keys and a Live webhook secret in Supabase, then set `onlinePayment: true` in
+`assets/js/data/organization.js`. The site refuses test keys for real visitors, and live keys on the test page.
+
+**Everyday use (owners only):** Admin → **Members** → approve a paid application (a member number is given automatically)
+→ **Send WhatsApp**. Refunds are made in the Razorpay dashboard and show here as "Refunded".

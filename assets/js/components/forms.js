@@ -8,6 +8,7 @@
 import { organization as org } from "../data/organization.js";
 import { $$ } from "../lib/dom.js";
 import { currentLang } from "../lib/i18n.js";
+import { paymentEnabled, payMembership } from "./payment.js";
 
 const MSG = {
   success: { en: "Thank you! Your details have been received. PBFA will contact you soon.", mr: "धन्यवाद! आपली माहिती मिळाली आहे. PBFA लवकरच आपल्याशी संपर्क साधेल." },
@@ -26,6 +27,7 @@ export function initForms() {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!form.checkValidity()) { form.reportValidity(); return; }
+      if (paymentEnabled && form.getAttribute("name") === "membership") { payMembership(form); return; }
       const lang = currentLang();
       const label = btn.innerHTML;
       btn.disabled = true;
