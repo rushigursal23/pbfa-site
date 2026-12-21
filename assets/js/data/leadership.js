@@ -20,7 +20,7 @@ export const stateMembers = [
   { initial: "म", role: member, name: { mr: "श्री. महादेव विश्वनाथ घुगे", en: "Shri. Mahadev Vishwanath Ghuge" } },
   { initial: "प्र", role: member, name: { mr: "श्री. प्रमोद महादेव भिलारे", en: "Shri. Pramod Mahadev Bhilare" } },
   { initial: "बा", role: member, name: { mr: "श्री. बाबासाहेब भाऊसाहेब पवार", en: "Shri. Babasaheb Bhausaheb Pawar" }, photo: "assets/images/leadership/babasaheb-pawar.jpg" },
-  { initial: "ग", role: member, name: { mr: "श्री. गजानन शेवाळे", en: "Shri. Gajanan Shewale" } },
+  { initial: "ग", role: member, name: { mr: "श्री. गजानन शेवाळे", en: "Shri. Gajanan Shevale" }, photo: "assets/images/leadership/gajanan-shevale.jpg" },
   { initial: "चं", role: member, name: { mr: "डॉ. चंदन विनायक संभेराव", en: "Dr. Chandan Vinayak Sambherao" }, photo: "assets/images/leadership/chandan-sambherao.jpg" },
   { initial: "अ", role: member, name: { mr: "श्री. अशोक बाळू हाके", en: "Shri. Ashok Balu Hake" }, photo: "assets/images/leadership/ashok-hake.jpg" },
   { initial: "प्र", role: member, name: { mr: "श्री. प्रविण अशोक जाधव", en: "Shri. Pravin Ashok Jadhav" } },
