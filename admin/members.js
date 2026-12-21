@@ -13,6 +13,14 @@ const FILTERS = [
 ];
 const when = (iso) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
+/* ₹1,100 covers five years from the day of payment. */
+export function validUntil(m) {
+  if (m.payment_status !== "paid" || !m.paid_at) return "";
+  const d = new Date(m.paid_at);
+  d.setFullYear(d.getFullYear() + 5);
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export async function loadMembers(sb) {
   const all = [];
   for (let from = 0; ; from += 1000) { // Supabase returns at most 1000 rows at a time
@@ -32,14 +40,14 @@ export function whatsappLink(m, group) {
 
 export function membersCsv(rows) {
   const cols = [["member_no", "Member number"], ["name", "Name"], ["mobile", "Mobile"], ["email", "E-mail"], ["district", "District"], ["taluka_village", "Taluka / village"],
-    ["cattle_count", "Cattle"], ["message", "Message"], ["payment_status", "Payment"], ["razorpay_payment_id", "Payment ID"], ["paid_at", "Paid on"], ["status", "Status"],
+    ["cattle_count", "Cattle"], ["message", "Message"], ["payment_status", "Payment"], ["razorpay_payment_id", "Payment ID"], ["paid_at", "Paid on"], ["valid_until", "Valid until"], ["status", "Status"],
     ["admin_note", "Note"], ["mode", "Mode"], ["created_at", "Applied on"]];
   const cell = (v) => {
     let s = String(v ?? "");
     if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // stop spreadsheets running text as a formula
     return `"${s.replace(/"/g, '""')}"`;
   };
-  return "\ufeff" + [cols.map((c) => cell(c[1])), ...rows.map((r) => cols.map((c) => cell(r[c[0]])))].map((l) => l.join(",")).join("\r\n");
+  return "\ufeff" + [cols.map((c) => cell(c[1])), ...rows.map((r) => cols.map((c) => cell(c[0] === "valid_until" ? validUntil(r) : r[c[0]])))].map((l) => l.join(",")).join("\r\n");
 }
 
 export async function renderMembers({ sb, state, main, esc, toast, busy, friendly }) {
@@ -85,7 +93,7 @@ export async function renderMembers({ sb, state, main, esc, toast, busy, friendl
             <span class="badge ${m.status === "approved" ? "badge--live" : "badge--draft"}">${STATUS[m.status]}</span>
           </div>
           <div class="item__meta"><a href="tel:+91${esc(m.mobile)}">${esc(m.mobile)}</a><span>${esc([m.taluka_village, m.district].filter(Boolean).join(", "))}</span>${m.email ? `<span>${esc(m.email)}</span>` : ""}${m.cattle_count != null ? `<span>${esc(m.cattle_count)} cattle</span>` : ""}</div>
-          <div class="item__meta"><span>Applied ${esc(when(m.created_at))}</span>${m.razorpay_payment_id ? `<span>${esc(m.razorpay_payment_id)}</span>` : ""}${m.whatsapp_sent_at ? `<span>WhatsApp opened ${esc(when(m.whatsapp_sent_at))}</span>` : ""}</div>
+          <div class="item__meta"><span>Applied ${esc(when(m.created_at))}</span>${validUntil(m) ? `<span>Valid until ${esc(validUntil(m))}</span>` : ""}${m.razorpay_payment_id ? `<span>${esc(m.razorpay_payment_id)}</span>` : ""}${m.whatsapp_sent_at ? `<span>WhatsApp opened ${esc(when(m.whatsapp_sent_at))}</span>` : ""}</div>
           ${m.message ? `<p class="muted" style="margin:.4rem 0 0">${esc(m.message)}</p>` : ""}
         </div>
         <div class="row-actions">

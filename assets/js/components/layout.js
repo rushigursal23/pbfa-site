@@ -33,6 +33,7 @@ function header(current) {
       <div class="topbar__links">
         <a href="mailto:${c.email}">${icon("mail")}${esc(c.email)}</a>
         <a href="${c.instagram.url}" target="_blank" rel="noopener">${icon("instagram")}${esc(c.instagram.handle)}</a>
+        <a href="${c.youtube.url}" target="_blank" rel="noopener">${icon("youtube")}YouTube</a>
       </div>
     </div>
   </div>
@@ -69,6 +70,7 @@ function header(current) {
         <div class="drawer__contact">
           <a href="mailto:${c.email}">${esc(c.email)}</a>
           <a href="${c.instagram.url}" target="_blank" rel="noopener">${esc(c.instagram.handle)}</a>
+          <a href="${c.youtube.url}" target="_blank" rel="noopener">YouTube – ${esc(c.youtube.handle)}</a>
         </div>
       </div>
     </div>
@@ -113,6 +115,7 @@ function footer() {
             ${c.phone ? `<li><a href="tel:+91${esc(c.phone)}">${icon("phone")}+91 ${esc(formatPhone(c.phone))}</a></li>` : ""}
             <li><a href="mailto:${c.email}">${icon("mail")}${esc(c.email)}</a></li>
             <li><a href="${c.instagram.url}" target="_blank" rel="noopener">${icon("instagram")}${esc(c.instagram.handle)}</a></li>
+            <li><a href="${c.youtube.url}" target="_blank" rel="noopener">${icon("youtube")}YouTube – ${esc(c.youtube.handle)}</a></li>
           </ul>
         </div>
       </div>

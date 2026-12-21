@@ -27,11 +27,12 @@ export const organization = {
     // CONFIRM: spelling "maharastra" (without the second "h") is exactly as supplied.
     email: "pbfamaharastra@gmail.com",
     instagram: { handle: "@pbfa_maharashtra_official", url: "https://www.instagram.com/pbfa_maharashtra_official/" },
+    youtube: { handle: "PBFA Maharastra", url: "https://www.youtube.com/@progresivebreddersfarmerassoci" },
     phone: "9518797233", // shown on the Contact page and in the footer
     whatsapp: "9518797233", // floating WhatsApp button on every page (null hides it)
     // As printed on the certificate PBFA supplied. Marathi is a transliteration.
     address: {
-      en: "Mu. Po. Nimgaonjaali, Ashvi Bk, Tal. Sangamner, Dist. Ahilyanagar, Maharashtra 413714",
+      en: "At Post Nimgaonjaali, Ashvi Bk, Tal. Sangamner, Dist. Ahilyanagar, Maharashtra 413714",
       mr: "मु. पो. निमगावजाळी, आश्वी बु., ता. संगमनेर, जि. अहिल्यानगर, महाराष्ट्र 413714",
     },
   },

@@ -79,7 +79,7 @@ function showWelcome(result, paymentId, focus) {
     <div class="welcome">
       <span class="welcome__tick">${icon("check")}</span>
       <h2>${bi({ en: "Welcome to PBFA!", mr: "PBFA मध्ये आपले स्वागत!" })}</h2>
-      <p>${bi({ en: "Your payment of ₹1,100 was received and you are now a member.", mr: "आपले ₹1,100 शुल्क मिळाले असून आपण आता सभासद आहात." })}</p>
+      <p>${bi({ en: "Your payment of ₹1,100 was received and you are now a member for five years.", mr: "आपले ₹1,100 शुल्क मिळाले असून आपण आता पाच वर्षांसाठी सभासद आहात." })}</p>
       <dl>
         ${result.member_no ? `<div><dt>${bi({ en: "Member number", mr: "सभासद क्रमांक" })}</dt><dd>${esc(result.member_no)}</dd></div>` : ""}
         <div><dt>${bi({ en: "Payment number", mr: "पेमेंट क्रमांक" })}</dt><dd>${esc(paymentId)}</dd></div>
@@ -134,7 +134,7 @@ export async function payMembership(form) {
     let finished = false;
     new window.Razorpay({
       key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
-      name: "PBFA", description: "Membership fee (one-time)",
+      name: "PBFA", description: "Membership for five years",
       image: `${org.site.url}/assets/images/logos/pbfa-seal-192.png`,
       prefill: { name: data.name, email: data.email || undefined, contact: `+91${order.mobile}` },
       theme: { color: "#0f3322" },
