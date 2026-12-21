@@ -22,7 +22,7 @@ export const stateMembers = [
   { initial: "बा", role: member, name: { mr: "श्री. बाबासाहेब भाऊसाहेब पवार", en: "Shri. Babasaheb Bhausaheb Pawar" } },
   { initial: "ग", role: member, name: { mr: "श्री. गजानन शेवाळे", en: "Shri. Gajanan Shewale" } },
   { initial: "चं", role: member, name: { mr: "श्री. चंदन विनायक संभेराव", en: "Shri. Chandan Vinayak Sambherao" } },
-  { initial: "अ", role: member, name: { mr: "श्री. अशोक बाळू हाके", en: "Shri. Ashok Balu Hake" } },
+  { initial: "अ", role: member, name: { mr: "श्री. अशोक बाळू हाके", en: "Shri. Ashok Balu Hake" }, photo: "assets/images/leadership/ashok-hake.jpg" },
   { initial: "प्र", role: member, name: { mr: "श्री. प्रविण अशोक जाधव", en: "Shri. Pravin Ashok Jadhav" } },
 ];
 
