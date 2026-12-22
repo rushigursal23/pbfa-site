@@ -184,7 +184,8 @@ Refunds are made in the Razorpay dashboard and show here as "Cancelled".
 
 **Gate scan (any admin):** open the admin panel on a phone, sign in, tap **Gate scan**, then **Start camera**, and point it at the QR code on the visitor's pass (on their phone or a printout).
 - Green **VALID** means let them in. The entry is recorded.
-- Orange **ALREADY ENTERED TODAY** means this pass was already used today. Each pass can enter once per day of the Expo.
+- Orange **ALREADY ENTERED** means this pass was already used. Each pass can enter only once in the whole Expo. Scanned by mistake? An owner can tap **Undo entry** in **Expo passes**.
+- Scans before 25 December are tests: they do not use up the visitor's entry.
 - Red **NOT VALID / NOT FOUND** means don't let them in, or send them to the help desk.
 - No QR code? Type the pass number (for example EXPO26-0001) and tap Check.
 Gate staff only see the name, pass number and address, never mobile numbers or payment details. Give each gate volunteer their own **editor** account (Admins tab), with 2-step verification.

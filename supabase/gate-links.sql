@@ -41,12 +41,15 @@ alter table public.expo_passes add column if not exists checked_in_by text check
 -- ---------- The decision, shared by admins and gate staff ----------
 -- Not callable from outside. "for update" makes two gates scanning the same
 -- pass at the same moment take turns, so only one of them gets "ok".
+-- One pass = one entry for the whole Expo. Scans before 25 December are tests:
+-- they block the pass only for that day and never use up the real entry.
 create or replace function public.gate_decide(p_code text, p_mark boolean, p_by text, p_last4 text, p_need_last4 boolean) returns json
 language plpgsql security definer set search_path = public as $$
 declare
   v public.expo_passes;
   code text := regexp_replace(upper(trim(coalesce(p_code, ''))), '^PBFA:', '');
   today date := (now() at time zone 'Asia/Kolkata')::date;
+  expo_start constant timestamptz := '2026-12-25 00:00:00+05:30';
 begin
   if code ~ '^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$' then
     select * into v from public.expo_passes where id = code::uuid for update;
@@ -64,7 +67,7 @@ begin
   if v.status <> 'valid' or v.payment_status <> 'paid' then
     return json_build_object('result', 'invalid', 'pass_no', v.pass_no, 'name', v.name, 'status', v.status, 'payment', v.payment_status);
   end if;
-  if v.checked_in_at is not null and (v.checked_in_at at time zone 'Asia/Kolkata')::date = today then
+  if v.checked_in_at >= expo_start or (v.checked_in_at at time zone 'Asia/Kolkata')::date = today then
     return json_build_object('result', 'already', 'pass_no', v.pass_no, 'name', v.name, 'address', v.address, 'mode', v.mode,
                              'entered_at', v.checked_in_at, 'entered_by', v.checked_in_by);
   end if;

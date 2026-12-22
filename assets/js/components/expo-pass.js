@@ -118,6 +118,8 @@ async function drawPassAt(p, k) {
   ctx.fillText(p.status === "valid" ? "✓ VALID · वैध" : "CANCELLED · रद्द", left, y + 255, textMax);
   ctx.fillStyle = C.muted; ctx.font = `600 27px ${SANS}`;
   ["Scan this QR code at the entrance.", "प्रवेशद्वारावर हा QR कोड स्कॅन करा."].forEach((l, i) => ctx.fillText(l, left, y + 345 + i * 42, textMax));
+  ctx.fillStyle = C.saffron; ctx.font = `800 27px ${SANS}`;
+  ctx.fillText("ONE ENTRY ONLY  ·  फक्त एकदा प्रवेश", left, y + 437, textMax);
   const qx = W - 70 - 30 - qrSize, qy = y + (boxH - qrSize) / 2;
   if (p.id) drawQr(ctx, `PBFA:${p.id}`, qx, qy, qrSize);
   else { ctx.fillStyle = C.muted; ctx.font = `600 26px ${SANS}`; ctx.fillText("QR not available", qx + 90, qy + qrSize / 2); }

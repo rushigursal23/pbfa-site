@@ -6,7 +6,7 @@ import { renderSections } from "./components/sections.js";
 import { initGalleryPage, initLightboxTriggers } from "./components/gallery.js";
 import { initForms } from "./components/forms.js?v=5";
 import { initPayment } from "./components/payment.js?v=6";
-import { initExpoPass } from "./components/expo-pass.js?v=7";
+import { initExpoPass } from "./components/expo-pass.js?v=8";
 import { initLang, refreshLinks } from "./lib/i18n.js";
 
 function initReveal() {

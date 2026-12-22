@@ -2,13 +2,13 @@
    Admin → Gate scan: point the phone camera at a pass QR code.
    Any admin (owner or editor) can use it, and gate staff through the
    private link page /gate (assets/js/gate-page.js). The database
-   decides, and marks the entry (once per day).
+   decides, and marks the entry (one entry per pass).
    Uses the browser's built-in QR reader when it has one (Android
    Chrome), otherwise the bundled jsQR library (iPhone).
    ========================================================= */
 const RESULT = {
   ok: { cls: "gate--ok", title: "✓ VALID – let them in", mr: "वैध – प्रवेश द्या" },
-  already: { cls: "gate--warn", title: "⚠ ALREADY ENTERED TODAY", mr: "आज आधीच प्रवेश झाला" },
+  already: { cls: "gate--warn", title: "⚠ ALREADY ENTERED", mr: "या पासवर आधीच प्रवेश झाला आहे" },
   invalid: { cls: "gate--bad", title: "✕ NOT VALID", mr: "पास वैध नाही" },
   not_found: { cls: "gate--bad", title: "✕ PASS NOT FOUND", mr: "पास सापडला नाही" },
   error: { cls: "gate--bad", title: "Could not check – try again", mr: "तपासता आले नाही" },
@@ -42,7 +42,7 @@ const adminCheck = (sb) => async (code) => {
 export function renderGate({ sb, state, main, esc, friendly, staff = false, check: ask = adminCheck(sb) }) {
   stopGate();
   main.innerHTML = `
-    <div class="panel-head"><div><h1>Gate scan</h1><p class="muted">Scan the QR code on the visitor’s pass. Each pass can enter once per day.</p></div></div>
+    <div class="panel-head"><div><h1>Gate scan</h1><p class="muted">Scan the QR code on the visitor’s pass. Each pass can enter only once.</p></div></div>
     <div class="gate">
       <div class="gate__camera">
         <video playsinline muted></video>
@@ -67,7 +67,6 @@ export function renderGate({ sb, state, main, esc, friendly, staff = false, chec
       ${r.pass_no ? `<span>${esc(r.pass_no)}${r.mode === "test" ? " · TEST PASS" : ""}</span>` : ""}
       ${r.address ? `<span class="muted">${esc(r.address)}</span>` : ""}
       ${r.result === "already" ? `<span>Entered at ${esc(time(r.entered_at))}${r.entered_by ? ` · ${esc(r.entered_by)}` : ""}</span>` : ""}
-      ${r.result === "ok" && r.entered_before ? `<span class="muted">Last visit ${esc(time(r.entered_before))}</span>` : ""}
       ${r.result === "invalid" ? `<span>${esc(r.payment === "refunded" ? "Payment refunded" : "Not paid")}</span>` : ""}
       ${r.message ? `<span class="muted">${esc(r.message)}</span>` : ""}`;
     navigator.vibrate?.(r.result === "ok" ? 120 : [80, 60, 80, 60, 200]);

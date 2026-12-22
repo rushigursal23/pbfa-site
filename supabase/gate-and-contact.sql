@@ -7,7 +7,8 @@
 -- ---------- Gate check ----------
 -- Any admin (owner or editor) signed in with 2-step verification can scan.
 -- They see only what the gate needs: name, pass number, place, entry status.
--- A pass may enter once per day of the Expo (India time).
+-- NOTE: gate-links.sql replaces this function (one entry for the whole Expo).
+-- If you ever run this file again, run gate-links.sql after it.
 create or replace function public.gate_check(p_code text, p_mark boolean default true) returns json
 language plpgsql security definer set search_path = public as $$
 declare
