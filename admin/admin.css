@@ -111,3 +111,5 @@ table.admins th { background: var(--sand-200); font-size: .8rem; text-transform:
 .gate--bad { background: #fde8e6; border-color: #b3261e; color: #7a1a14; }
 .gate__manual .field { flex: 1 1 200px; }
 .gate__manual { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.gate-links { display: grid; gap: 1rem; max-width: 760px; margin-top: 2.5rem; }
+.gate-links h2, .gate-links p { margin: 0; }

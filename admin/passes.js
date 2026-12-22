@@ -80,7 +80,7 @@ export async function renderPasses({ sb, state, main, esc, toast, busy, friendly
           <div class="item__meta">
             ${r.mode === "test" ? `<span class="badge badge--draft">TEST</span>` : ""}
             <span class="badge ${r.payment_status === "paid" ? "badge--live" : "badge--draft"}">${r.payment_status === "paid" ? `Paid ₹${r.amount_paise / 100}` : r.payment_status === "refunded" ? "Refunded" : "Not paid"}</span>
-            ${r.checked_in_at ? `<span class="badge badge--live">Entered ${esc(when(r.checked_in_at))}</span>` : ""}
+            ${r.checked_in_at ? `<span class="badge badge--live">Entered ${esc(when(r.checked_in_at))}${r.checked_in_by ? ` · ${esc(r.checked_in_by)}` : ""}</span>` : ""}
           </div>
           <div class="item__meta"><a href="tel:+91${esc(r.mobile)}">${esc(r.mobile)}</a><span>${esc(r.address)}</span></div>
           <div class="item__meta"><span>Registered ${esc(when(r.created_at))}</span>${r.razorpay_payment_id ? `<span>${esc(r.razorpay_payment_id)}</span>` : ""}${r.admin_note ? `<span>${esc(r.admin_note)}</span>` : ""}</div>

@@ -202,3 +202,15 @@ Members work the same way: **Members → Check payments**, then **Send group lin
 This should rarely be needed. If "Check payments" often finds missed payments, the Razorpay webhook is not working: Razorpay Dashboard (Live mode) →
 **Webhooks** must point to `https://<project>.supabase.co/functions/v1/membership-payment`, be enabled, have the same secret as `RAZORPAY_WEBHOOK_SECRET`,
 and send `payment.captured`, `payment.authorized` and `payment.failed`.
+
+## Part H – Gate staff without an admin login
+
+One-time setup: run `supabase/gate-links.sql` in Supabase (SQL Editor → New query → Run).
+
+1. Admin → **Gate scan** → **Gate staff links**. Type a name ("Gate 1 – Suresh") → **Make link** → **Send on WhatsApp**. Make one link per person.
+2. The person opens the link, taps **Start camera**, allows the camera and scans. The page remembers the link on that phone.
+3. Phone lost or person left? **Turn off** or **Delete** that link; it stops at once. All links stop by themselves after 28 December 2026.
+
+Staff can only check passes and mark entries. They see the visitor's name and pass number, never mobile numbers, addresses, payments or lists.
+If a QR code cannot be read, staff type the pass number and the last 4 digits of the visitor's mobile number.
+Scanning needs internet at the gate.

@@ -10,6 +10,7 @@ import { mediaUrl } from "../assets/js/lib/content.js";
 import { renderMembers } from "./members.js";
 import { renderPasses } from "./passes.js";
 import { renderGate, stopGate } from "./gate.js";
+import { renderGateLinks } from "./gate-links.js";
 import { renderMessages } from "./messages.js";
 
 /* ---------- tiny helpers ---------- */
@@ -242,7 +243,7 @@ function selectTab(tab) {
   $$(".tabs [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
   const main = $("#app-main");
   main.innerHTML = `<p class="muted">Loading…</p>`;
-  ({ events: renderList, news: renderList, gallery: renderGallery, admins: renderAdmins, members: () => renderMembers({ sb, state, main, esc, toast, busy, friendly }), passes: () => renderPasses({ sb, state, main, esc, toast, busy, friendly }), gate: () => renderGate({ sb, state, main, esc, friendly }), messages: () => renderMessages({ sb, state, main, esc, toast, busy, friendly }), backup: renderBackup })[tab](tab);
+  ({ events: renderList, news: renderList, gallery: renderGallery, admins: renderAdmins, members: () => renderMembers({ sb, state, main, esc, toast, busy, friendly }), passes: () => renderPasses({ sb, state, main, esc, toast, busy, friendly }), gate: () => { renderGate({ sb, state, main, esc, friendly }); if (state.role === "owner") renderGateLinks({ sb, state, main, esc, toast, busy, friendly }); }, messages: () => renderMessages({ sb, state, main, esc, toast, busy, friendly }), backup: renderBackup })[tab](tab);
 }
 
 /* ---------- image processing: resize + compress in the browser ---------- */

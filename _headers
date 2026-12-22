@@ -69,3 +69,23 @@
   Cache-Control: no-store
   ! Referrer-Policy
   Referrer-Policy: no-referrer
+
+/gate
+  ! X-Robots-Tag
+  X-Robots-Tag: noindex, nofollow
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+  ! Cache-Control
+  Cache-Control: no-store
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+
+/gate.html
+  ! X-Robots-Tag
+  X-Robots-Tag: noindex, nofollow
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+  ! Cache-Control
+  Cache-Control: no-store
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
