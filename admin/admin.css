@@ -95,3 +95,18 @@ table.admins th { background: var(--sand-200); font-size: .8rem; text-transform:
 /* ---------- Members ---------- */
 .item--member { grid-template-columns: 1fr; }
 @media (min-width: 760px) { .item--member { grid-template-columns: 1fr auto; } }
+
+/* ---------- Gate scan ---------- */
+.gate { display: grid; gap: 1rem; max-width: 560px; }
+.gate__camera { display: grid; gap: .75rem; }
+.gate__camera video { width: 100%; aspect-ratio: 4 / 3; max-height: 38vh; object-fit: cover; border-radius: var(--r-lg); background: var(--forest-950); }
+.gate__hint { margin: 0; text-align: center; }
+.gate__result { display: grid; gap: .3rem; min-height: 120px; padding: 1.25rem; border-radius: var(--r-lg); background: #fff; border: 2px solid var(--line); text-align: center; font-size: 1.05rem; }
+.gate__title { font-size: 1.5rem; line-height: 1.25; }
+.gate__mr { font-weight: 700; }
+.gate__name { font-size: 1.35rem; font-weight: 800; color: var(--ink-900); }
+.gate--ok { background: #e4f5e9; border-color: #1f7a3d; color: #0f4d23; }
+.gate--warn { background: #fff3d6; border-color: #b7791f; color: #6b4400; }
+.gate--bad { background: #fde8e6; border-color: #b3261e; color: #7a1a14; }
+.gate__manual .field { flex: 1 1 200px; }
+.gate__manual { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }

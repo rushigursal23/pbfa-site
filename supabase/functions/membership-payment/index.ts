@@ -152,12 +152,31 @@ async function verify(b) {
   const found = await findOrder(order);
   if (found?.table === "expo_passes") { // everything the pass PDF shows
     const pass = must(await db.from("expo_passes")
-      .select("pass_no,name,mobile,address,amount_paise,paid_at,payment_method,razorpay_payment_id,razorpay_order_id,status,mode")
+      .select("id,pass_no,name,mobile,address,amount_paise,paid_at,payment_method,razorpay_payment_id,razorpay_order_id,status,mode")
       .eq("razorpay_order_id", order).maybeSingle());
     return [200, { paid: true, status, pass }];
   }
   const row = must(await db.from("members").select("member_no").eq("razorpay_order_id", order).maybeSingle());
   return [200, { paid: true, status, member_no: row?.member_no || null, group_link: GROUP_LINK }];
+}
+
+/* ---------- Contact form (saved for owners to read in the admin panel) ---------- */
+const TOPICS = ["General", "Membership", "Expo 2026", "Seminar"];
+async function contact(b) {
+  if (b["bot-field"]) return [200, { ok: true }]; // quietly ignore bots
+  const mobile = String(b.mobile ?? "").replace(/\D/g, "").replace(/^(0|91)(?=\d{10}$)/, "");
+  const m = {
+    name: text(b.name, 120), mobile, email: text(b.email, 200) || null,
+    topic: TOPICS.includes(b.topic) ? b.topic : "General", message: String(b.message ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]+/g, " ").trim().slice(0, 3000),
+  };
+  if (m.name.length < 2 || m.message.length < 2) return [400, { error: "invalid" }];
+  if (!/^[6-9]\d{9}$/.test(mobile)) return [400, { error: "mobile" }];
+  if (m.email && !/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(m.email)) return [400, { error: "email" }];
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const recent = must(await db.from("contact_messages").select("mobile").gte("created_at", since).limit(500));
+  if (recent.length >= 500 || recent.filter((r) => r.mobile === mobile).length >= 5) return [429, { error: "too_many" }];
+  must(await db.from("contact_messages").insert(m));
+  return [200, { ok: true }];
 }
 
 async function groupLink(req) {
@@ -196,7 +215,7 @@ Deno.serve(async (req) => {
     else if (origin && !allowedOrigins.includes(origin)) result = [403, { error: "origin" }];
     else {
       const b = await req.json().catch(() => ({}));
-      result = b.action === "create" ? await create(b) : b.action === "create_pass" ? await createPass(b) : b.action === "verify" ? await verify(b) : b.action === "group_link" ? await groupLink(req) : [400, { error: "action" }];
+      result = b.action === "create" ? await create(b) : b.action === "create_pass" ? await createPass(b) : b.action === "contact" ? await contact(b) : b.action === "verify" ? await verify(b) : b.action === "group_link" ? await groupLink(req) : [400, { error: "action" }];
     }
   } catch (e) {
     console.error(String(e?.message || e)); // visible only in Supabase → Edge Functions → Logs

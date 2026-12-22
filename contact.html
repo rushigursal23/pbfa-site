@@ -72,8 +72,7 @@
       <div>
         <div class="panel">
           <h2 style="font-size:clamp(1.5rem,1.2rem + 1vw,2rem)"><span lang="mr">संदेश पाठवा</span><span lang="en">Send us a message</span></h2>
-          <form class="form" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/contact?sent=1">
-            <input type="hidden" name="form-name" value="contact">
+          <form class="form" name="contact" method="post" action="#">
             <p class="hp-field"><label>Do not fill this: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
             <div class="field">
               <label for="c-name"><span lang="mr">नाव</span><span lang="en">Name</span> <span class="req">*</span></label>

@@ -9,6 +9,8 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../assets/js/config.js";
 import { mediaUrl } from "../assets/js/lib/content.js";
 import { renderMembers } from "./members.js";
 import { renderPasses } from "./passes.js";
+import { renderGate, stopGate } from "./gate.js";
+import { renderMessages } from "./messages.js";
 
 /* ---------- tiny helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -235,11 +237,12 @@ function openApp() {
 }
 
 function selectTab(tab) {
+  if (tab !== "gate") stopGate(); // switch the camera off when leaving the scanner
   state.tab = tab;
   $$(".tabs [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
   const main = $("#app-main");
   main.innerHTML = `<p class="muted">Loading…</p>`;
-  ({ events: renderList, news: renderList, gallery: renderGallery, admins: renderAdmins, members: () => renderMembers({ sb, state, main, esc, toast, busy, friendly }), passes: () => renderPasses({ sb, state, main, esc, toast, busy, friendly }), backup: renderBackup })[tab](tab);
+  ({ events: renderList, news: renderList, gallery: renderGallery, admins: renderAdmins, members: () => renderMembers({ sb, state, main, esc, toast, busy, friendly }), passes: () => renderPasses({ sb, state, main, esc, toast, busy, friendly }), gate: () => renderGate({ sb, state, main, esc, friendly }), messages: () => renderMessages({ sb, state, main, esc, toast, busy, friendly }), backup: renderBackup })[tab](tab);
 }
 
 /* ---------- image processing: resize + compress in the browser ---------- */

@@ -176,3 +176,16 @@ a confirmed payment. If it leaks, reset the link in WhatsApp and save the new on
 **Everyday use (owners only):** nothing to approve. A confirmed payment makes the person a member, gives a member number and
 shows them the group button. Admin → **Members** lists everyone; **Send group link** is for anyone who missed the button.
 Refunds are made in the Razorpay dashboard and show here as "Cancelled".
+
+## Part F – Expo gate scanner and contact messages
+
+**One-time setup:** in Supabase, open SQL Editor → New query, paste all of `supabase/gate-and-contact.sql`, and click Run. Then redeploy the `membership-payment` Edge Function with the new `index.ts` (Edge Functions → membership-payment → Code → paste → Deploy).
+
+**Gate scan (any admin):** open the admin panel on a phone, sign in, tap **Gate scan**, then **Start camera**, and point it at the QR code on the visitor's pass (on their phone or a printout).
+- Green **VALID** means let them in. The entry is recorded.
+- Orange **ALREADY ENTERED TODAY** means this pass was already used today. Each pass can enter once per day of the Expo.
+- Red **NOT VALID / NOT FOUND** means don't let them in, or send them to the help desk.
+- No QR code? Type the pass number (for example EXPO26-0001) and tap Check.
+Gate staff only see the name, pass number and address, never mobile numbers or payment details. Give each gate volunteer their own **editor** account (Admins tab), with 2-step verification.
+
+**Messages (owner only):** everything sent through the Contact page appears under **Messages**. You can WhatsApp the sender, mark a message read, or delete it.

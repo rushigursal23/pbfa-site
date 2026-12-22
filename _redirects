@@ -1,0 +1,3 @@
+# Cloudflare Pages redirects (Pages already serves /about.html as /about)
+/join.html /membership 301
+/join /membership 301

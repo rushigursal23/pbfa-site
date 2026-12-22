@@ -49,6 +49,7 @@
   for = "/admin/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=()"
     Cache-Control = "no-store"
     Referrer-Policy = "no-referrer"
 

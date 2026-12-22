@@ -85,8 +85,7 @@
             <svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#info"/></svg>
             <p><span lang="mr">ऑनलाइन शुल्क भरणा सुविधा अद्याप उपलब्ध नाही. हा फॉर्म केवळ विनंती नोंदवतो – शुल्क भरणा PBFA च्या मार्गदर्शनानुसार केला जाईल.</span><span lang="en">Online payment is not available yet. This form only records your request – the fee is paid as guided by PBFA.</span></p>
           </div>
-          <form class="form" name="membership" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/membership?sent=1">
-            <input type="hidden" name="form-name" value="membership">
+          <form class="form" name="membership" method="post" action="#">
             <p class="hp-field"><label>Do not fill this: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
             <div class="field">
               <label for="m-name"><span lang="mr">पूर्ण नाव</span><span lang="en">Full name</span> <span class="req">*</span></label>

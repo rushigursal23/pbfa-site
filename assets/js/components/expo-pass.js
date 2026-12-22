@@ -4,12 +4,13 @@
      (assets/js/data/events.js). Until then:  /expo-pass?passtest=1
    - The amount and the result are decided on the server.
    - The pass is drawn on a canvas (so Marathi is shaped correctly)
-     and saved as a one-page PDF.
+     and saved as a one-page PDF with a QR code for the gate scanner.
    ========================================================= */
 import { expo } from "../data/events.js";
 import { organization as org } from "../data/organization.js";
 import { call, loadCheckout } from "./payment.js";
 import { canvasToPdf, downloadBlob } from "../lib/pdf.js";
+import qrcode from "../../vendor/qrcode-generator-2.0.4.js";
 import { $, $$, bi, esc, icon, formatPhone } from "../lib/dom.js";
 import { currentLang } from "../lib/i18n.js";
 
@@ -39,7 +40,20 @@ function savePass(proof) {
 }
 
 /* ---------- drawing the pass ---------- */
-const W = 1240, H = 1754; // A4 at 150 dpi
+const W = 1240, H = 2080; // 150 dpi; taller than A4 so the QR code is large enough to scan from a phone screen
+export const PDF_SIZE = { widthPt: 595.28, heightPt: Math.round(595.28 * H / W * 100) / 100 };
+
+/* QR code with a 4-module white margin, so phone cameras can read it. */
+function drawQr(ctx, text, x, y, size) {
+  const qr = qrcode(0, "M");
+  qr.addData(text);
+  qr.make();
+  const n = qr.getModuleCount(), cell = Math.floor(size / (n + 8)), off = (size - cell * n) / 2;
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.roundRect(x, y, size, size, 18); ctx.fill();
+  ctx.fillStyle = "#000";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(x + off + c * cell, y + off + r * cell, cell, cell);
+}
 const C = { green: "#0f3322", green2: "#1d5a3c", gold: "#e2c88e", saffron: "#b8480f", ink: "#1b211d", muted: "#5f6862", line: "#e3d5b6", cream: "#faf5ea" };
 const SANS = 'Manrope, "Noto Sans Devanagari", "Noto Sans", sans-serif';
 const SERIF = '"Playfair Display", "Noto Serif Devanagari", serif';
@@ -89,20 +103,26 @@ async function drawPassAt(p, k) {
   ctx.fillStyle = C.gold; ctx.font = `700 38px ${SANS}`;
   ctx.fillText("VISITOR PASS  ·  प्रवेश पास", 330, 322);
 
-  // Pass number
+  // Pass number + QR code (scanned at the gate)
   let y = 410;
+  const boxH = 480, qrSize = 420;
   ctx.fillStyle = C.cream; ctx.strokeStyle = C.line; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.roundRect(70, y, W - 140, 170, 28); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(70, y, W - 140, boxH, 28); ctx.fill(); ctx.stroke();
+  const left = 110, textMax = W - 140 - qrSize - 110;
   ctx.fillStyle = C.muted; ctx.font = `700 28px ${SANS}`;
-  ctx.fillText("PASS NUMBER  ·  पास क्रमांक", 110, y + 60);
-  ctx.fillStyle = C.green; ctx.font = `800 88px ${SANS}`;
-  ctx.fillText(p.pass_no || "—", 110, y + 142);
-  ctx.textAlign = "right"; ctx.fillStyle = C.saffron; ctx.font = `800 40px ${SANS}`;
-  ctx.fillText(p.status === "valid" ? "✓ VALID · वैध" : "CANCELLED · रद्द", W - 110, y + 137);
-  ctx.textAlign = "left";
+  ctx.fillText("PASS NUMBER  ·  पास क्रमांक", left, y + 75, textMax);
+  ctx.fillStyle = C.green; ctx.font = `800 76px ${SANS}`;
+  ctx.fillText(p.pass_no || "—", left, y + 170, textMax);
+  ctx.fillStyle = p.status === "valid" ? C.saffron : "#8a1c14"; ctx.font = `800 44px ${SANS}`;
+  ctx.fillText(p.status === "valid" ? "✓ VALID · वैध" : "CANCELLED · रद्द", left, y + 255, textMax);
+  ctx.fillStyle = C.muted; ctx.font = `600 27px ${SANS}`;
+  ["Scan this QR code at the entrance.", "प्रवेशद्वारावर हा QR कोड स्कॅन करा."].forEach((l, i) => ctx.fillText(l, left, y + 345 + i * 42, textMax));
+  const qx = W - 70 - 30 - qrSize, qy = y + (boxH - qrSize) / 2;
+  if (p.id) drawQr(ctx, `PBFA:${p.id}`, qx, qy, qrSize);
+  else { ctx.fillStyle = C.muted; ctx.font = `600 26px ${SANS}`; ctx.fillText("QR not available", qx + 90, qy + qrSize / 2); }
 
   // Rows
-  y += 235;
+  y += boxH + 65;
   const px = (n) => Math.round(n * k);
   const section = (title) => {
     ctx.fillStyle = C.saffron; ctx.font = `800 ${px(28)}px ${SANS}`;
@@ -170,7 +190,7 @@ async function passCard(p, focus) {
     </div>
     <p class="field__hint">${bi({ en: "Keep the PDF on your phone or print it, and show it at the entrance.", mr: "PDF फोनवर ठेवा किंवा प्रिंट काढा आणि प्रवेशद्वारावर दाखवा." })}</p>`;
   $("img", wrapEl).src = cv.toDataURL("image/jpeg", 0.85);
-  $("[data-pdf]", wrapEl).addEventListener("click", async () => downloadBlob(await canvasToPdf(cv), file));
+  $("[data-pdf]", wrapEl).addEventListener("click", async () => downloadBlob(await canvasToPdf(cv, PDF_SIZE), file));
   const list = $("#my-passes");
   list.hidden = false;
   list.prepend(wrapEl);
@@ -223,7 +243,7 @@ async function pay(form) {
         if (!pass) { say(t("unsure") + proof.razorpay_payment_id, "is-error"); btn.disabled = true; btn.innerHTML = label; return; }
         status.className = "form-status"; form.reset(); done();
         const { cv, file } = await passCard(pass, true);
-        downloadBlob(await canvasToPdf(cv), file); // start the download straight away
+        downloadBlob(await canvasToPdf(cv, PDF_SIZE), file); // start the download straight away
       },
       modal: { ondismiss: () => { if (!finished) { say(t("closed"), "is-error"); done(); } } },
     }).open();
