@@ -171,7 +171,7 @@ function initDrawer() {
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
   });
-  matchMedia("(min-width: 1140px)").addEventListener("change", (m) => m.matches && drawer.classList.contains("is-open") && close());
+  matchMedia("(min-width: 1200px)").addEventListener("change", (m) => m.matches && drawer.classList.contains("is-open") && close());
 }
 
 export function renderLayout() {

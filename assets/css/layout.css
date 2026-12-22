@@ -64,7 +64,7 @@
 }
 .menu-toggle .icon { width: 22px; height: 22px; }
 
-@media (min-width: 1140px) {
+@media (min-width: 1200px) {
   .nav { display: block; }
   .menu-toggle { display: none; }
   .site-header .header-cta { display: inline-flex; }
@@ -162,5 +162,5 @@ body.no-scroll { overflow: hidden; }
 @media print { .wa-float { display: none; } }
 
 /* Desktop: never cut off "Maharashtra State" beside the logo */
-@media (min-width: 1140px) { .brand { flex: none; } .brand__full { max-width: none; } }
-@media (min-width: 1140px) and (max-width: 1279px) { .nav__link { padding-inline: .5rem; font-size: .88rem; } .site-header__inner { gap: .6rem; } .site-header .brand { margin-right: 0; } }
+@media (min-width: 1200px) { .brand { flex: none; } .brand__full { max-width: none; } }
+@media (min-width: 1200px) { .site-header .container { max-width: 1260px; } .nav__link { padding-inline: .5rem; font-size: .88rem; } .site-header__inner { gap: .6rem; } .site-header .brand { margin-right: 0; } }
