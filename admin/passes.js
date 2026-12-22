@@ -3,12 +3,13 @@
    The database enforces who can see this (supabase/expo.sql).
    ========================================================= */
 import { membersCsv } from "./members.js";
+import { callPayments, isUnpaid, recheckPayments, recheckSummary } from "./recheck.js";
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 const FILTERS = [
   ["valid", "Paid passes", (p) => p.status === "valid"],
   ["entered", "Entered", (p) => p.status === "valid" && p.checked_in_at],
-  ["unpaid", "Not paid", (p) => ["created", "failed"].includes(p.payment_status)],
+  ["unpaid", "Not paid", isUnpaid],
   ["all", "All", () => true],
 ];
 
@@ -31,6 +32,11 @@ function passesCsv(rows) {
   })));
 }
 
+function passMessage(r, link) {
+  return `नमस्कार ${r.name}, आपले PBFA Expo 2026 चे ₹${r.amount_paise / 100} पेमेंट मिळाले आहे. पास क्रमांक: ${r.pass_no}. आपला पास येथे उघडा व PDF डाउनलोड करा:\n${link}\n\n`
+    + `Hello ${r.name}, we received your payment for PBFA Expo 2026. Pass number: ${r.pass_no}. Open and download your pass with the link above. This link is only for you – please do not share it.`;
+}
+
 export async function renderPasses({ sb, state, main, esc, toast, busy, friendly }) {
   const active = () => state.tab === "passes";
   if (state.role !== "owner") { main.innerHTML = `<p class="empty">Only the owner can see Expo passes.</p>`; return; }
@@ -41,11 +47,16 @@ export async function renderPasses({ sb, state, main, esc, toast, busy, friendly
   }
   if (!active()) return;
   let filter = "valid", query = "";
-  const paid = rows.filter((r) => r.payment_status === "paid" && r.mode === "live");
+  const found = new Set(); // payments corrected by "Check payments" just now
+  const filters = () => (found.size ? [["found", "Just found", (p) => found.has(p.id)], ...FILTERS] : FILTERS);
+  const summary = () => {
+    const paid = rows.filter((r) => r.payment_status === "paid" && r.mode === "live");
+    return `${paid.length} paid live passes · ₹${(paid.reduce((s, r) => s + r.amount_paise, 0) / 100).toLocaleString("en-IN")} collected.`;
+  };
   main.innerHTML = `
     <div class="panel-head">
-      <div><h1>Expo passes</h1><p class="muted">${paid.length} paid live passes · ₹${(paid.reduce((s, r) => s + r.amount_paise, 0) / 100).toLocaleString("en-IN")} collected. At the gate: search the pass number or mobile, then tap “Mark entered”.</p></div>
-      <button class="btn btn--outline btn--sm" type="button" data-csv>Download list (Excel)</button>
+      <div><h1>Expo passes</h1><p class="muted"><span data-sum></span> Someone paid but has no pass? Tap “Check payments”, then “Send pass”.</p></div>
+      <div class="row-actions"><button class="btn btn--primary btn--sm" type="button" data-recheck>Check payments</button><button class="btn btn--outline btn--sm" type="button" data-csv>Download list (Excel)</button></div>
     </div>
     <div class="uploader" style="border-style:solid">
       <div class="field"><label for="x-search">Search</label><input id="x-search" type="search" placeholder="Pass number, name, mobile or payment number"></div>
@@ -55,11 +66,12 @@ export async function renderPasses({ sb, state, main, esc, toast, busy, friendly
   const bar = main.querySelector(".filters"), list = main.querySelector(".item-list");
   const shown = () => {
     const q = query.trim().toLowerCase();
-    return rows.filter(FILTERS.find((f) => f[0] === filter)[2])
+    return rows.filter(filters().find((f) => f[0] === filter)[2])
       .filter((r) => !q || [r.pass_no, r.name, r.mobile, r.address, r.razorpay_payment_id].some((v) => String(v ?? "").toLowerCase().includes(q)));
   };
   const draw = () => {
-    bar.innerHTML = FILTERS.map(([k, label, f]) => `<button class="filter" type="button" data-filter="${k}" aria-pressed="${k === filter}">${label} <small>${rows.filter(f).length}</small></button>`).join("");
+    main.querySelector("[data-sum]").textContent = summary();
+    bar.innerHTML = filters().map(([k, label, f]) => `<button class="filter" type="button" data-filter="${k}" aria-pressed="${k === filter}">${label} <small>${rows.filter(f).length}</small></button>`).join("");
     const out = shown();
     list.innerHTML = out.slice(0, 200).map((r) => `
       <li class="item item--member">
@@ -71,11 +83,12 @@ export async function renderPasses({ sb, state, main, esc, toast, busy, friendly
             ${r.checked_in_at ? `<span class="badge badge--live">Entered ${esc(when(r.checked_in_at))}</span>` : ""}
           </div>
           <div class="item__meta"><a href="tel:+91${esc(r.mobile)}">${esc(r.mobile)}</a><span>${esc(r.address)}</span></div>
-          <div class="item__meta"><span>Registered ${esc(when(r.created_at))}</span>${r.razorpay_payment_id ? `<span>${esc(r.razorpay_payment_id)}</span>` : ""}</div>
+          <div class="item__meta"><span>Registered ${esc(when(r.created_at))}</span>${r.razorpay_payment_id ? `<span>${esc(r.razorpay_payment_id)}</span>` : ""}${r.admin_note ? `<span>${esc(r.admin_note)}</span>` : ""}</div>
         </div>
         <div class="row-actions">
           ${r.status === "valid" && !r.checked_in_at ? `<button class="btn btn--sm btn--primary" type="button" data-in="${esc(r.id)}">Mark entered</button>` : ""}
           ${r.checked_in_at ? `<button class="btn btn--sm btn--outline" type="button" data-out="${esc(r.id)}">Undo entry</button>` : ""}
+          ${r.status === "valid" ? `<button class="btn btn--sm btn--dark" type="button" data-send="${esc(r.id)}">Send pass</button>` : ""}
           <button class="btn btn--sm btn--outline" type="button" data-del="${esc(r.id)}">Delete</button>
         </div>
       </li>`).join("") || `<li class="empty">${rows.length ? "Nothing in this list." : "No registrations yet."}</li>`;
@@ -94,9 +107,34 @@ export async function renderPasses({ sb, state, main, esc, toast, busy, friendly
       document.body.appendChild(a); a.click(); a.remove();
       return toast("List downloaded. Keep it private.");
     }
-    const id = d.in || d.out || d.del;
+    if (d.recheck !== undefined) {
+      await busy(b, async () => {
+        try {
+          const result = await recheckPayments(sb, "expo_passes", rows, (text) => { b.textContent = text; });
+          result.paid.forEach((x) => found.add(x));
+          if (result.paid.length) { rows = await loadPasses(sb); filter = "found"; }
+          toast(recheckSummary(result), result.errors > 0);
+        } catch (err) { toast(friendly(err), true); }
+      });
+      if (active()) draw();
+      return;
+    }
+    const id = d.in || d.out || d.del || d.send;
     const r = rows.find((x) => x.id === id);
     if (!r) return;
+    if (d.send) {
+      const win = window.open("", "_blank"); // opened now, or the browser blocks it after the wait
+      await busy(b, async () => {
+        try {
+          const { link } = await callPayments(sb, { action: "pass_link", id });
+          const url = `https://wa.me/91${r.mobile}?text=${encodeURIComponent(passMessage(r, link))}`;
+          if (win) win.location.href = url; else location.href = url;
+          const { data } = await sb.from("expo_passes").update({ admin_note: `WhatsApp opened ${when(new Date().toISOString())}` }).eq("id", id).select("*").single();
+          if (data) rows = rows.map((x) => (x.id === id ? data : x));
+        } catch (err) { win?.close(); toast(friendly(err), true); }
+      });
+      return draw();
+    }
     if (d.in || d.out) {
       await busy(b, async () => {
         const { data, error } = await sb.from("expo_passes").update({ checked_in_at: d.in ? new Date().toISOString() : null }).eq("id", id).select("*").single();
@@ -107,7 +145,7 @@ export async function renderPasses({ sb, state, main, esc, toast, busy, friendly
       return draw();
     }
     if (d.del) {
-      if (!confirm(`Delete ${r.name}’s registration permanently?${r.payment_status === "paid" && r.mode === "live" ? " They have PAID – download the list first." : ""}`)) return;
+      if (!confirm(`Delete ${r.name}’s registration permanently?${r.payment_status === "paid" && r.mode === "live" ? " They have PAID – download the list first." : isUnpaid(r) ? " Tap “Check payments” first – they may have paid." : ""}`)) return;
       await busy(b, async () => {
         const { error } = await sb.from("expo_passes").delete().eq("id", id);
         if (error) return toast(friendly(error), true);

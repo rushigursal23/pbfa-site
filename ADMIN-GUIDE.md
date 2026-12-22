@@ -190,3 +190,15 @@ Refunds are made in the Razorpay dashboard and show here as "Cancelled".
 Gate staff only see the name, pass number and address, never mobile numbers or payment details. Give each gate volunteer their own **editor** account (Admins tab), with 2-step verification.
 
 **Messages (owner only):** everything sent through the Contact page appears under **Messages**. You can WhatsApp the sender, mark a message read, or delete it.
+
+## Part G – Someone paid but did not get their pass
+
+1. Admin → **Expo passes** → **Check payments**. The server asks Razorpay about every "Not paid" registration and corrects the ones that were paid.
+2. The list **Just found** opens. Tap **Send pass** for each person: WhatsApp opens with their own private pass link. Press send.
+3. Still "Not paid" after this means Razorpay has no payment for that registration. Don't delete rows before checking.
+
+Members work the same way: **Members → Check payments**, then **Send group link**.
+
+This should rarely be needed. If "Check payments" often finds missed payments, the Razorpay webhook is not working: Razorpay Dashboard (Live mode) →
+**Webhooks** must point to `https://<project>.supabase.co/functions/v1/membership-payment`, be enabled, have the same secret as `RAZORPAY_WEBHOOK_SECRET`,
+and send `payment.captured`, `payment.authorized` and `payment.failed`.

@@ -4,6 +4,9 @@
 //   create   → saves the application and opens a Razorpay order for ₹1,100
 //   verify   → checks Razorpay's signature after the visitor pays
 //   webhook  → Razorpay tells us directly, even if the visitor closed the page
+//   resume   → a visitor who left the page midway gets their pass / membership back
+//   recheck  → (owner) asks Razorpay about registrations that still say "Not paid"
+//   pass_link → (owner) a private link that opens one visitor's pass
 //
 //   group_link → gives a signed-in owner the WhatsApp group link (admin panel)
 //   create_pass → saves an Expo 2026 visitor registration and opens a ₹50 order
@@ -93,6 +96,28 @@ async function recordPayment(paymentId) {
   return p.status;
 }
 
+/* Ask Razorpay whether an order was paid, for when nobody told us. */
+async function settleOrder(orderId) {
+  const items = (await razorpay(`/orders/${orderId}/payments`)).items || [];
+  const p = ["captured", "authorized", "refunded"].map((s) => items.find((x) => x.status === s)).find(Boolean);
+  return p ? await recordPayment(p.id) : "none";
+}
+
+/* A private code for one order. Only the visitor's own browser (or an owner) gets it. */
+const resumeToken = async (orderId) => (await hmacHex(KEY_SECRET, `resume|${orderId}`)).slice(0, 40);
+
+/* What a visitor receives once their order is paid. */
+async function paidResult(table, orderId) {
+  if (table === "expo_passes") { // everything the pass PDF shows
+    const pass = must(await db.from("expo_passes")
+      .select("id,pass_no,name,mobile,address,amount_paise,paid_at,payment_method,razorpay_payment_id,razorpay_order_id,status,mode")
+      .eq("razorpay_order_id", orderId).maybeSingle());
+    return [200, { paid: true, status: "captured", pass }];
+  }
+  const row = must(await db.from("members").select("member_no,razorpay_payment_id").eq("razorpay_order_id", orderId).maybeSingle());
+  return [200, { paid: true, status: "captured", member_no: row?.member_no || null, payment_id: row?.razorpay_payment_id || null, group_link: GROUP_LINK }];
+}
+
 /* ---------- Expo 2026 visitor pass ---------- */
 const PASS_PAISE = 5000; // ₹50 (from 22 Dec 2026; earlier passes were ₹30)
 const PASS_SALES_END = Date.parse("2026-12-28T23:59:59+05:30"); // last day of the Expo
@@ -113,7 +138,7 @@ async function createPass(b) {
   const row = must(await db.from("expo_passes").insert({ ...a, mode: MODE, amount_paise: PASS_PAISE }).select("id").single());
   const order = await razorpay("/orders", { amount: PASS_PAISE, currency: "INR", receipt: row.id, notes: { pass_id: row.id, purpose: "PBFA Expo 2026 visitor pass" } });
   must(await db.from("expo_passes").update({ razorpay_order_id: order.id }).eq("id", row.id));
-  return [200, { key_id: KEY_ID, mode: MODE, order_id: order.id, amount: PASS_PAISE, currency: "INR", mobile }];
+  return [200, { key_id: KEY_ID, mode: MODE, order_id: order.id, resume: await resumeToken(order.id), amount: PASS_PAISE, currency: "INR", mobile }];
 }
 
 /* ---------- actions ---------- */
@@ -131,6 +156,10 @@ async function create(b) {
 
   const paid = must(await db.from("members").select("id").eq("mobile", mobile).eq("mode", MODE).eq("payment_status", "paid").limit(1));
   if (paid.length) return [409, { error: "already_paid" }];
+  // Paid earlier but closed the page? Find that payment instead of taking the fee twice.
+  const open = must(await db.from("members").select("razorpay_order_id").eq("mobile", mobile).eq("mode", MODE).in("payment_status", ["created", "failed"])
+    .order("created_at", { ascending: false }).limit(3)).filter((r) => r.razorpay_order_id);
+  for (const r of open) if (await settleOrder(r.razorpay_order_id).catch(() => "") === "captured") return [409, { error: "already_paid" }];
 
   // Slow down repeated submissions
   const since = new Date(Date.now() - 3600_000).toISOString();
@@ -140,7 +169,7 @@ async function create(b) {
   const row = must(await db.from("members").insert({ ...a, mode: MODE, amount_paise: FEE_PAISE }).select("id").single());
   const order = await razorpay("/orders", { amount: FEE_PAISE, currency: "INR", receipt: row.id, notes: { application_id: row.id, purpose: "PBFA membership" } });
   must(await db.from("members").update({ razorpay_order_id: order.id }).eq("id", row.id));
-  return [200, { key_id: KEY_ID, mode: MODE, order_id: order.id, amount: FEE_PAISE, currency: "INR", mobile }];
+  return [200, { key_id: KEY_ID, mode: MODE, order_id: order.id, resume: await resumeToken(order.id), amount: FEE_PAISE, currency: "INR", mobile }];
 }
 
 async function verify(b) {
@@ -150,14 +179,20 @@ async function verify(b) {
   const status = await recordPayment(payment);
   if (status !== "captured") return [200, { paid: false, status }];
   const found = await findOrder(order);
-  if (found?.table === "expo_passes") { // everything the pass PDF shows
-    const pass = must(await db.from("expo_passes")
-      .select("id,pass_no,name,mobile,address,amount_paise,paid_at,payment_method,razorpay_payment_id,razorpay_order_id,status,mode")
-      .eq("razorpay_order_id", order).maybeSingle());
-    return [200, { paid: true, status, pass }];
+  return found ? await paidResult(found.table, order) : [200, { paid: false, status: "gone" }];
+}
+
+async function resume(b) {
+  const order = String(b.order_id || "");
+  if (!/^order_\w{6,40}$/.test(order)) return [400, { error: "invalid" }];
+  if (!sameText(await resumeToken(order), String(b.token || ""))) return [400, { error: "signature" }];
+  let found = await findOrder(order);
+  if (found && ["created", "failed"].includes(found.row.payment_status)) {
+    await settleOrder(order);
+    found = await findOrder(order);
   }
-  const row = must(await db.from("members").select("member_no").eq("razorpay_order_id", order).maybeSingle());
-  return [200, { paid: true, status, member_no: row?.member_no || null, group_link: GROUP_LINK }];
+  if (found?.row.payment_status === "paid") return await paidResult(found.table, order);
+  return [200, { paid: false, status: found?.row.payment_status || "gone" }];
 }
 
 /* ---------- Contact form (saved for owners to read in the admin panel) ---------- */
@@ -179,13 +214,43 @@ async function contact(b) {
   return [200, { ok: true }];
 }
 
-async function groupLink(req) {
+/* ---------- Owner only ---------- */
+async function isOwner(req) { // owner + 2-step verification, decided by the database
   const auth = req.headers.get("authorization") || "";
-  if (!auth.startsWith("Bearer ")) return [401, { error: "login" }];
+  if (!auth.startsWith("Bearer ")) return false;
   const asCaller = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: auth } } });
-  const { data: isOwner, error } = await asCaller.rpc("is_owner"); // owner + 2-step verification
-  return error || isOwner !== true ? [403, { error: "owner" }] : [200, { group_link: GROUP_LINK }];
+  const { data, error } = await asCaller.rpc("is_owner");
+  return !error && data === true;
 }
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+async function recheck(b) { // up to 20 registrations per call; the admin page repeats it
+  const table = b.table === "members" ? "members" : "expo_passes";
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter((id) => UUID.test(id)).slice(0, 20);
+  if (!ids.length) return [400, { error: "invalid" }];
+  const rows = must(await db.from(table).select("id,razorpay_order_id").in("id", ids).eq("mode", MODE).in("payment_status", ["created", "failed"]))
+    .filter((r) => r.razorpay_order_id);
+  const paid = [];
+  let errors = 0;
+  for (let i = 0; i < rows.length; i += 5) { // five at a time: gentle on Razorpay's limits
+    await Promise.all(rows.slice(i, i + 5).map(async (r) => {
+      try { if (await settleOrder(r.razorpay_order_id) === "captured") paid.push(r.id); }
+      catch (e) { errors++; console.error(String(e?.message || e)); }
+    }));
+  }
+  return [200, { checked: rows.length - errors, paid, errors }];
+}
+
+async function passLink(b) {
+  if (!UUID.test(String(b.id || ""))) return [400, { error: "invalid" }];
+  const row = must(await db.from("expo_passes").select("razorpay_order_id,status").eq("id", b.id).maybeSingle());
+  if (row?.status !== "valid" || !row.razorpay_order_id) return [404, { error: "not_valid" }];
+  // After "#", so the code never reaches server logs
+  return [200, { link: `${siteOrigin}/expo-pass#pass=${row.razorpay_order_id}.${await resumeToken(row.razorpay_order_id)}` }];
+}
+
+const OWNER = { group_link: async () => [200, { group_link: GROUP_LINK }], recheck, pass_link: passLink };
+const PUBLIC = { create, create_pass: createPass, contact, verify, resume };
 
 async function webhook(req) {
   const raw = await req.text();
@@ -215,7 +280,9 @@ Deno.serve(async (req) => {
     else if (origin && !allowedOrigins.includes(origin)) result = [403, { error: "origin" }];
     else {
       const b = await req.json().catch(() => ({}));
-      result = b.action === "create" ? await create(b) : b.action === "create_pass" ? await createPass(b) : b.action === "contact" ? await contact(b) : b.action === "verify" ? await verify(b) : b.action === "group_link" ? await groupLink(req) : [400, { error: "action" }];
+      if (Object.hasOwn(PUBLIC, b.action)) result = await PUBLIC[b.action](b);
+      else if (Object.hasOwn(OWNER, b.action)) result = await isOwner(req) ? await OWNER[b.action](b) : [403, { error: "owner" }];
+      else result = [400, { error: "action" }];
     }
   } catch (e) {
     console.error(String(e?.message || e)); // visible only in Supabase → Edge Functions → Logs

@@ -9,6 +9,7 @@ import { organization as org } from "../data/organization.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js";
 import { $, $$, bi, esc, icon } from "../lib/dom.js";
 import { currentLang } from "../lib/i18n.js";
+import { addPending, dropPending, listPending, markPaid } from "../lib/pending.js";
 
 const isLive = org.membership.onlinePayment === true;
 export const paymentEnabled = isLive || new URLSearchParams(location.search).get("paytest") === "1";
@@ -21,8 +22,8 @@ const M = {
     mr: "आपल्या पेमेंटची पुष्टी अद्याप झाली नाही. कृपया पुन्हा पैसे भरू नका. या पेमेंट क्रमांकासह PBFA शी संपर्क साधा: ",
   },
   closed: {
-    en: "The payment was not completed. If money was deducted, do not pay again – contact PBFA. Otherwise you can try again.",
-    mr: "पेमेंट पूर्ण झाले नाही. पैसे कापले गेले असल्यास पुन्हा भरू नका – PBFA शी संपर्क साधा. अन्यथा पुन्हा प्रयत्न करू शकता.",
+    en: "The payment was not completed. If money was deducted, do NOT pay again – open this page again on this phone after a few minutes and it will be checked automatically. Otherwise you can try again.",
+    mr: "पेमेंट पूर्ण झाले नाही. पैसे कापले गेले असल्यास पुन्हा भरू नका – काही मिनिटांनी याच फोनवर हे पान पुन्हा उघडा, पेमेंट आपोआप तपासले जाईल. अन्यथा पुन्हा प्रयत्न करू शकता.",
   },
   mobile: { en: "Please enter a correct 10-digit mobile number.", mr: "कृपया अचूक 10 अंकी मोबाईल नंबर लिहा." },
   email: { en: "Please check the e-mail address.", mr: "कृपया ई-मेल पत्ता तपासा." },
@@ -96,12 +97,34 @@ function showWelcome(result, paymentId, focus) {
 
 /** A member who already paid on this device sees the group button again. */
 async function restoreWelcome() {
+  if (!$("#apply")) return;
   const saved = recall();
-  if (!saved || !$("#apply")) return;
+  if (saved) {
+    try {
+      const r = await call({ action: "verify", ...saved });
+      if (r.paid) return showWelcome(r, saved.razorpay_payment_id, false);
+    } catch (e) { if (e.code === "signature") remember(null); }
+  }
+  if (await checkPending()) return;
+  let last = Date.now();
+  document.addEventListener("visibilitychange", () => { // back from the UPI app
+    if (document.hidden || Date.now() - last < 4000 || $("#apply .welcome")) return;
+    last = Date.now();
+    checkPending();
+  });
+}
+
+/** Asks the server whether an order was paid, even if this page never heard back. */
+async function resumeMember(p) {
   try {
-    const r = await call({ action: "verify", ...saved });
-    if (r.paid) showWelcome(r, saved.razorpay_payment_id, false);
-  } catch (e) { if (e.code === "signature") remember(null); }
+    const r = await call({ action: "resume", order_id: p.order_id, token: p.token });
+    if (r.paid && !r.pass) { markPaid(p.order_id); if (!$("#apply .welcome")) showWelcome(r, r.payment_id || "", true); return true; }
+  } catch (e) { if (e.code === "signature") dropPending(p.order_id); }
+  return false;
+}
+async function checkPending() {
+  for (const p of listPending("member")) if (await resumeMember(p)) return true;
+  return false;
 }
 
 async function confirmPayment(response) {
@@ -132,6 +155,7 @@ export async function payMembership(form) {
     // Never take test payments from real visitors, or real money on the test page
     if ((order.mode === "live") !== isLive) throw new Error("mode");
 
+    addPending("member", order.order_id, order.resume); // before paying, in case they never come back to this page
     let finished = false;
     new window.Razorpay({
       key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
@@ -145,12 +169,20 @@ export async function payMembership(form) {
         const proof = { razorpay_order_id: response.razorpay_order_id, razorpay_payment_id: response.razorpay_payment_id, razorpay_signature: response.razorpay_signature };
         remember(proof);
         const result = await confirmPayment(proof);
-        if (result) return showWelcome(result, proof.razorpay_payment_id, true);
+        if (result) { dropPending(order.order_id); return showWelcome(result, proof.razorpay_payment_id, true); }
         say(t("unsure") + proof.razorpay_payment_id, "is-error");
         done();
         btn.disabled = true; // avoid an accidental second payment
       },
-      modal: { ondismiss: () => { if (!finished) { say(t("closed"), "is-error"); done(); } } },
+      modal: { ondismiss: async () => {
+        if (finished) return;
+        say(t("checking"), "is-success");
+        for (const pause of order.resume ? [0, 3000] : []) { // paid in the UPI app, then closed this window?
+          await new Promise((r) => setTimeout(r, pause));
+          if (finished || await resumeMember({ order_id: order.order_id, token: order.resume })) return;
+        }
+        if (!finished) { say(t("closed"), "is-error"); done(); }
+      } },
     }).open();
   } catch (e) {
     say(t(e.code), "is-error");

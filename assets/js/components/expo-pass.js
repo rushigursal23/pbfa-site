@@ -8,7 +8,8 @@
    ========================================================= */
 import { expo } from "../data/events.js?v=4";
 import { organization as org } from "../data/organization.js";
-import { call, loadCheckout } from "./payment.js?v=5";
+import { call, loadCheckout } from "./payment.js?v=6";
+import { addPending, dropPending, listPending, markPaid } from "../lib/pending.js";
 import { canvasToPdf, downloadBlob } from "../lib/pdf.js";
 import qrcode from "../../vendor/qrcode-generator-2.0.4.js";
 import { $, $$, bi, esc, icon, formatPhone } from "../lib/dom.js";
@@ -21,7 +22,7 @@ const T = {
   wait: { en: "Please wait…", mr: "कृपया थांबा…" },
   checking: { en: "Checking your payment… please do not close this page.", mr: "पेमेंट तपासत आहोत… कृपया हे पान बंद करू नका." },
   unsure: { en: "We could not confirm your payment yet. Please do NOT pay again. Contact PBFA with this payment number: ", mr: "आपल्या पेमेंटची पुष्टी अद्याप झाली नाही. कृपया पुन्हा पैसे भरू नका. या पेमेंट क्रमांकासह PBFA शी संपर्क साधा: " },
-  closed: { en: "The payment was not completed. If money was deducted, do not pay again – contact PBFA. Otherwise you can try again.", mr: "पेमेंट पूर्ण झाले नाही. पैसे कापले गेले असल्यास पुन्हा भरू नका – PBFA शी संपर्क साधा. अन्यथा पुन्हा प्रयत्न करू शकता." },
+  closed: { en: "The payment was not completed. If money was deducted, do NOT pay again – open this page again on this phone after a few minutes and it will be checked automatically. Otherwise you can try again.", mr: "पेमेंट पूर्ण झाले नाही. पैसे कापले गेले असल्यास पुन्हा भरू नका – काही मिनिटांनी याच फोनवर हे पान पुन्हा उघडा, पेमेंट आपोआप तपासले जाईल. अन्यथा पुन्हा प्रयत्न करू शकता." },
   mobile: { en: "Please enter a correct 10-digit mobile number.", mr: "कृपया अचूक 10 अंकी मोबाईल नंबर लिहा." },
   invalid: { en: "Please fill in your name, mobile number and address, and tick the box.", mr: "कृपया नाव, मोबाईल नंबर व पत्ता भरा आणि चौकटीत खूण करा." },
   too_many: { en: "Too many attempts. Please try again after an hour.", mr: "खूप वेळा प्रयत्न झाले. कृपया एका तासाने पुन्हा प्रयत्न करा." },
@@ -207,13 +208,61 @@ async function confirmPayment(proof) {
   return null;
 }
 
-async function restorePasses() {
-  const list = saved();
-  if (!list.length) return;
-  $("#my-passes").insertAdjacentHTML("beforeend", `<h2 class="group-title" style="margin-top:2rem">${bi({ en: "Passes bought on this phone", mr: "या फोनवर घेतलेले पास" })}</h2>`);
-  for (const proof of list.slice().reverse()) {
-    try { const r = await call({ action: "verify", ...proof }); if (r.paid && r.pass) await passCard(r.pass, false); } catch { /* skip */ }
+/* Each pass is shown once, however many ways we learn that it was paid. */
+const shownPasses = new Map();
+function showPass(pass, focus) {
+  if (!shownPasses.has(pass.id)) {
+    const card = passCard(pass, focus);
+    card.catch(() => shownPasses.delete(pass.id)); // allow another try
+    shownPasses.set(pass.id, card);
   }
+  return shownPasses.get(pass.id);
+}
+
+/** Asks the server whether an order was paid, even if this page never heard back. */
+async function resumePass(p, focus) {
+  try {
+    const r = await call({ action: "resume", order_id: p.order_id, token: p.token });
+    if (r.paid && r.pass) { markPaid(p.order_id); await showPass(r.pass, focus); return true; }
+  } catch (e) { if (e.code === "signature") dropPending(p.order_id); }
+  return false;
+}
+
+/* Back from the UPI app, or the page was reopened: look for payments that finished meanwhile. */
+let checkingPending = false;
+async function checkPending(focus) {
+  if (checkingPending) return;
+  checkingPending = true;
+  try { for (const p of listPending("pass").reverse()) await resumePass(p, focus && !p.paid); }
+  finally { checkingPending = false; }
+}
+
+/* A private link sent by PBFA:  /expo-pass#pass=<order>.<code>  */
+async function openPassLink() {
+  const m = location.hash.match(/^#pass=(order_\w{6,40})\.([0-9a-f]{40})$/);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search); // keep the code out of the address bar
+  addPending("pass", m[1], m[2]);
+  if (await resumePass({ order_id: m[1], token: m[2] }, true)) return;
+  const el = document.createElement("p");
+  el.className = "form-status is-error";
+  el.innerHTML = bi({ en: "This pass could not be opened. Check your internet and open the link again, or contact PBFA.", mr: "हा पास उघडता आला नाही. इंटरनेट तपासून लिंक पुन्हा उघडा किंवा PBFA शी संपर्क साधा." });
+  $("#my-passes").hidden = false;
+  $("#my-passes").prepend(el);
+}
+
+async function restorePasses() {
+  await openPassLink();
+  for (const proof of saved().reverse()) {
+    try { const r = await call({ action: "verify", ...proof }); if (r.paid && r.pass) await showPass(r.pass, false); } catch { /* skip */ }
+  }
+  await checkPending(true);
+  let last = Date.now();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || Date.now() - last < 4000) return;
+    last = Date.now();
+    checkPending(true);
+  });
 }
 
 /* ---------- the form ---------- */
@@ -227,6 +276,7 @@ async function pay(form) {
     const data = Object.fromEntries(new FormData(form));
     const [order] = await Promise.all([call({ action: "create_pass", ...data }), loadCheckout()]);
     if (order.mode !== "live" && !preview) throw new Error("mode"); // no test payments from the public
+    addPending("pass", order.order_id, order.resume); // before paying, in case they never come back to this page
     let finished = false;
     new window.Razorpay({
       key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
@@ -242,10 +292,21 @@ async function pay(form) {
         const pass = await confirmPayment(proof);
         if (!pass) { say(t("unsure") + proof.razorpay_payment_id, "is-error"); btn.disabled = true; btn.innerHTML = label; return; }
         status.className = "form-status"; form.reset(); done();
-        const { cv, file } = await passCard(pass, true);
+        dropPending(order.order_id); // the signed proof is saved instead
+        const { cv, file } = await showPass(pass, true);
         downloadBlob(await canvasToPdf(cv, PDF_SIZE), file); // start the download straight away
       },
-      modal: { ondismiss: () => { if (!finished) { say(t("closed"), "is-error"); done(); } } },
+      modal: { ondismiss: async () => {
+        if (finished) return;
+        say(t("checking"), "is-success");
+        const p = { order_id: order.order_id, token: order.resume };
+        for (const pause of order.resume ? [0, 3000] : []) { // paid in the UPI app, then closed this window?
+          await new Promise((r) => setTimeout(r, pause));
+          if (finished) return;
+          if (await resumePass(p, true)) { status.className = "form-status"; form.reset(); return done(); }
+        }
+        if (!finished) { say(t("closed"), "is-error"); done(); }
+      } },
     }).open();
   } catch (e) {
     say(t(e.code === "closed" ? "closed_sales" : e.code), "is-error");

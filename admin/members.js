@@ -5,6 +5,8 @@
    ========================================================= */
 const PAY = { created: "Not paid", paid: "Paid", failed: "Payment failed", refunded: "Refunded" };
 const STATUS = { pending: "Not a member yet", approved: "Member", rejected: "Cancelled" };
+import { isUnpaid, recheckPayments, recheckSummary } from "./recheck.js";
+
 const FILTERS = [
   ["approved", "Members", (m) => m.status === "approved"],
   ["unpaid", "Not paid", (m) => ["created", "failed"].includes(m.payment_status)],
@@ -66,7 +68,7 @@ export async function renderMembers({ sb, state, main, esc, toast, busy, friendl
   main.innerHTML = `
     <div class="panel-head">
       <div><h1>Members</h1><p class="muted">Everyone who pays on the website becomes a member automatically. Personal details – please do not share this list.</p></div>
-      <button class="btn btn--outline btn--sm" type="button" data-csv>Download list (Excel)</button>
+      <div class="row-actions"><button class="btn btn--primary btn--sm" type="button" data-recheck>Check payments</button><button class="btn btn--outline btn--sm" type="button" data-csv>Download list (Excel)</button></div>
     </div>
     <div class="uploader" style="border-style:solid">
       <div class="field"><label for="m-search">Search</label><input id="m-search" type="search" placeholder="Name, mobile, district, member or payment number"></div>
@@ -125,11 +127,22 @@ export async function renderMembers({ sb, state, main, esc, toast, busy, friendl
       document.body.appendChild(a); a.click(); a.remove();
       return toast("List downloaded. Keep it private.");
     }
+    if (d.recheck !== undefined) {
+      await busy(b, async () => {
+        try {
+          const result = await recheckPayments(sb, "members", rows, (text) => { b.textContent = text; });
+          if (result.paid.length) { rows = await loadMembers(sb); filter = "approved"; }
+          toast(recheckSummary(result), result.errors > 0);
+        } catch (err) { toast(friendly(err), true); }
+      });
+      if (active()) draw();
+      return;
+    }
     if (d.wa) { if (await save(d.wa, { whatsapp_sent_at: new Date().toISOString() })) draw(); return; }
     const m = rows.find((r) => r.id === d.del);
     if (!m) return;
     if (d.del) {
-      if (!confirm(`Delete ${m.name}’s record permanently? This cannot be undone.${m.payment_status === "paid" && m.mode === "live" ? " They have PAID – download the list first." : ""}`)) return;
+      if (!confirm(`Delete ${m.name}’s record permanently? This cannot be undone.${m.payment_status === "paid" && m.mode === "live" ? " They have PAID – download the list first." : isUnpaid(m) ? " Tap “Check payments” first – they may have paid." : ""}`)) return;
       await busy(b, async () => {
         const { error } = await sb.from("members").delete().eq("id", m.id);
         if (error) return toast(friendly(error), true);
