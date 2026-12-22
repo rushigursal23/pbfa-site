@@ -43,7 +43,7 @@ export function initPayment() {
   restoreWelcome();
 }
 
-async function call(body) {
+export async function call(body) {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/membership-payment`, {
     method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY }, body: JSON.stringify(body),
   });
@@ -53,7 +53,7 @@ async function call(body) {
 }
 
 let scriptPromise = null;
-function loadCheckout() {
+export function loadCheckout() {
   return (scriptPromise ||= new Promise((resolve, reject) => {
     if (window.Razorpay) return resolve();
     const s = document.createElement("script");

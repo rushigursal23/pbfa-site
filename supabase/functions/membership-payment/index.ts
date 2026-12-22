@@ -6,6 +6,8 @@
 //   webhook  → Razorpay tells us directly, even if the visitor closed the page
 //
 //   group_link → gives a signed-in owner the WhatsApp group link (admin panel)
+//   create_pass → saves an Expo 2026 visitor registration and opens a ₹30 order
+//   (verify and the webhook handle both memberships and passes)
 //
 // The amount is fixed here, never taken from the visitor's browser.
 //
@@ -57,26 +59,61 @@ async function razorpay(path, body) {
 const must = ({ data, error }) => { if (error) throw new Error(`Database: ${error.message}`); return data; };
 const text = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max);
 
+/* Which of our tables an order belongs to: a membership or an Expo pass. */
+const TABLES = ["members", "expo_passes"];
+async function findOrder(orderId) {
+  for (const table of TABLES) {
+    const row = must(await db.from(table).select("id,amount_paise,payment_status").eq("razorpay_order_id", orderId).maybeSingle());
+    if (row) return { table, row };
+  }
+  return null;
+}
+
 /* Record what Razorpay says about a payment. Safe to run many times. */
 async function recordPayment(paymentId) {
   let p = await razorpay(`/payments/${paymentId}`);
   if (!p.order_id) return "ignored";
-  const row = must(await db.from("members").select("id,amount_paise,payment_status").eq("razorpay_order_id", p.order_id).maybeSingle());
-  if (!row || p.currency !== "INR" || p.amount < row.amount_paise) return "ignored"; // not one of our applications
+  const found = await findOrder(p.order_id);
+  if (!found || p.currency !== "INR" || p.amount < found.row.amount_paise) return "ignored"; // not one of ours
+  const { table, row } = found;
+  const extra = table === "expo_passes" ? { payment_method: text(p.method, 30) || null } : {};
 
   if (p.status === "authorized") { // collect it, whatever the dashboard's capture setting is
     try { p = await razorpay(`/payments/${paymentId}/capture`, { amount: p.amount, currency: "INR" }); }
     catch { p = await razorpay(`/payments/${paymentId}`); }
   }
   if (p.status === "captured") {
-    must(await db.from("members").update({ payment_status: "paid", razorpay_payment_id: p.id, paid_at: new Date((p.created_at || Date.now() / 1000) * 1000).toISOString() })
+    must(await db.from(table).update({ payment_status: "paid", razorpay_payment_id: p.id, paid_at: new Date((p.created_at || Date.now() / 1000) * 1000).toISOString(), ...extra })
       .eq("id", row.id).in("payment_status", ["created", "failed"]));
   } else if (p.status === "refunded") {
-    must(await db.from("members").update({ payment_status: "refunded", razorpay_payment_id: p.id }).eq("id", row.id));
+    must(await db.from(table).update({ payment_status: "refunded", razorpay_payment_id: p.id }).eq("id", row.id));
   } else if (p.status === "failed") {
-    must(await db.from("members").update({ payment_status: "failed" }).eq("id", row.id).eq("payment_status", "created"));
+    must(await db.from(table).update({ payment_status: "failed" }).eq("id", row.id).eq("payment_status", "created"));
   }
   return p.status;
+}
+
+/* ---------- Expo 2026 visitor pass ---------- */
+const PASS_PAISE = 3000; // ₹30
+const PASS_SALES_END = Date.parse("2026-12-28T23:59:59+05:30"); // last day of the Expo
+
+async function createPass(b) {
+  if (b["bot-field"]) return [400, { error: "invalid" }];
+  if (Date.now() > PASS_SALES_END) return [410, { error: "closed" }];
+  const mobile = String(b.mobile ?? "").replace(/\D/g, "").replace(/^(0|91)(?=\d{10}$)/, "");
+  const a = { name: text(b.name, 120), mobile, address: text(b.address, 300) };
+  if (a.name.length < 2 || a.address.length < 5 || b.consent !== "yes") return [400, { error: "invalid" }];
+  if (!/^[6-9]\d{9}$/.test(mobile)) return [400, { error: "mobile" }];
+
+  // Several passes on one number are allowed (families); slow down repeats
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const recent = must(await db.from("expo_passes").select("mobile").gte("created_at", since).limit(1000));
+  if (recent.length >= 1000 || recent.filter((r) => r.mobile === mobile).length >= 15) return [429, { error: "too_many" }];
+
+  const row = must(await db.from("expo_passes").insert({ ...a, mode: MODE, amount_paise: PASS_PAISE }).select("id").single());
+  const order = await razorpay("/orders", { amount: PASS_PAISE, currency: "INR", receipt: row.id, notes: { pass_id: row.id, purpose: "PBFA Expo 2026 visitor pass" } });
+  must(await db.from("expo_passes").update({ razorpay_order_id: order.id }).eq("id", row.id));
+  return [200, { key_id: KEY_ID, mode: MODE, order_id: order.id, amount: PASS_PAISE, currency: "INR", mobile }];
 }
 
 /* ---------- actions ---------- */
@@ -112,6 +149,13 @@ async function verify(b) {
   if (!sameText(await hmacHex(KEY_SECRET, `${order}|${payment}`), String(b.razorpay_signature || ""))) return [400, { error: "signature" }];
   const status = await recordPayment(payment);
   if (status !== "captured") return [200, { paid: false, status }];
+  const found = await findOrder(order);
+  if (found?.table === "expo_passes") { // everything the pass PDF shows
+    const pass = must(await db.from("expo_passes")
+      .select("pass_no,name,mobile,address,amount_paise,paid_at,payment_method,razorpay_payment_id,razorpay_order_id,status,mode")
+      .eq("razorpay_order_id", order).maybeSingle());
+    return [200, { paid: true, status, pass }];
+  }
   const row = must(await db.from("members").select("member_no").eq("razorpay_order_id", order).maybeSingle());
   return [200, { paid: true, status, member_no: row?.member_no || null, group_link: GROUP_LINK }];
 }
@@ -152,7 +196,7 @@ Deno.serve(async (req) => {
     else if (origin && !allowedOrigins.includes(origin)) result = [403, { error: "origin" }];
     else {
       const b = await req.json().catch(() => ({}));
-      result = b.action === "create" ? await create(b) : b.action === "verify" ? await verify(b) : b.action === "group_link" ? await groupLink(req) : [400, { error: "action" }];
+      result = b.action === "create" ? await create(b) : b.action === "create_pass" ? await createPass(b) : b.action === "verify" ? await verify(b) : b.action === "group_link" ? await groupLink(req) : [400, { error: "action" }];
     }
   } catch (e) {
     console.error(String(e?.message || e)); // visible only in Supabase → Edge Functions → Logs

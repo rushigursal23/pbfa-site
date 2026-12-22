@@ -109,3 +109,12 @@
 .welcome dd { margin: 0; font-weight: 700; color: var(--ink-900); overflow-wrap: anywhere; }
 .btn--wa { width: 100%; background: #0f7a3d; color: #fff; white-space: normal; }
 .btn--wa:hover { background: #0b6231; color: #fff; }
+
+/* ---------- Expo visitor pass ---------- */
+.pass-card { display: grid; gap: 1rem; margin-top: 1.5rem; padding: clamp(1.1rem, .8rem + 1.2vw, 1.75rem); border-radius: var(--r-xl); background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-md); outline: none; }
+.pass-card__head { display: flex; gap: .8rem; align-items: center; }
+.pass-card__head .icon { width: 36px; height: 36px; color: var(--forest-700); flex: none; }
+.pass-card__head strong { display: block; color: var(--ink-900); font-size: 1.1rem; }
+.pass-card__head span { color: var(--ink-500); font-size: .92rem; overflow-wrap: anywhere; }
+.pass-card__img { width: 100%; height: auto; border-radius: var(--r-md); border: 1px solid var(--line); }
+.pass-card .btn { width: 100%; }
