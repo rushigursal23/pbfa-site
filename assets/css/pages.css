@@ -118,3 +118,4 @@
 .pass-card__head span { color: var(--ink-500); font-size: .92rem; overflow-wrap: anywhere; }
 .pass-card__img { width: 100%; height: auto; border-radius: var(--r-md); border: 1px solid var(--line); }
 .pass-card .btn { width: 100%; }
+.pass-card__share { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }

@@ -176,10 +176,25 @@ async function drawPassAt(p, k) {
   return cv;
 }
 
+/* ---------- sharing a pass ---------- */
+/* The private link works only on devices that hold this order's code (saved before payment). */
+function passLink(p) {
+  const o = listPending("pass").find((x) => x.order_id === p.razorpay_order_id);
+  return o ? `${org.site.url}/expo-pass#pass=${o.order_id}.${o.token}` : null;
+}
+function shareText(p, link) {
+  return `PBFA Expo 2026 – प्रवेश पास / Visitor pass\n${p.name} · ${p.pass_no}\n\nपास उघडा व PDF डाउनलोड करा / Open the pass and download the PDF:\n${link}`;
+}
+
 /* ---------- showing a pass ---------- */
 async function passCard(p, focus) {
   const cv = await drawPass(p);
   const file = `PBFA-Expo-Pass-${p.pass_no || "pass"}.pdf`;
+  const link = passLink(p), text = link && encodeURIComponent(shareText(p, link));
+  const pdf = canvasToPdf(cv, PDF_SIZE); // ready before the tap: phones only allow sharing straight after it
+  pdf.catch(() => {});
+  let canShareFile = false;
+  try { canShareFile = !!navigator.canShare?.({ files: [new File(["x"], file, { type: "application/pdf" })] }); } catch { /* not supported */ }
   const wrapEl = document.createElement("div");
   wrapEl.className = "pass-card";
   wrapEl.innerHTML = `
@@ -188,15 +203,26 @@ async function passCard(p, focus) {
     <img class="pass-card__img" alt="Expo pass ${esc(p.pass_no || "")}" width="${W}" height="${H}">
     <div class="btn-row">
       <button class="btn btn--primary" type="button" data-pdf>${icon("download")}${bi({ en: "Download PDF pass", mr: "PDF पास डाउनलोड करा" })}</button>
+      ${canShareFile ? `<button class="btn btn--outline" type="button" data-share>${bi({ en: "Share PDF file", mr: "PDF फाईल शेअर करा" })}</button>` : ""}
     </div>
+    ${link ? `<div class="pass-card__share">
+      <a class="btn btn--wa" href="https://wa.me/?text=${text}" target="_blank" rel="noopener">${icon("whatsapp")}WhatsApp</a>
+      <a class="btn btn--outline" href="mailto:?subject=${encodeURIComponent(`PBFA Expo 2026 pass – ${p.pass_no}`)}&body=${text.replace(/%0A/g, "%0D%0A")}">${icon("mail")}${bi({ en: "Email", mr: "ई-मेल" })}</a>
+    </div>
+    <p class="field__hint">${bi({ en: "WhatsApp and Email send a link to this pass. It shows your name, mobile number and address, so share it only with people you trust.", mr: "WhatsApp व ई-मेलद्वारे या पासची लिंक पाठवली जाते. त्यात आपले नाव, मोबाईल नंबर व पत्ता दिसतो, म्हणून फक्त विश्वासू व्यक्तींनाच पाठवा." })}</p>` : ""}
     <p class="field__hint">${bi({ en: "Keep the PDF on your phone or print it, and show it at the entrance.", mr: "PDF फोनवर ठेवा किंवा प्रिंट काढा आणि प्रवेशद्वारावर दाखवा." })}</p>`;
   $("img", wrapEl).src = cv.toDataURL("image/jpeg", 0.85);
-  $("[data-pdf]", wrapEl).addEventListener("click", async () => downloadBlob(await canvasToPdf(cv, PDF_SIZE), file));
+  $("[data-pdf]", wrapEl).addEventListener("click", async () => downloadBlob(await pdf, file));
+  $("[data-share]", wrapEl)?.addEventListener("click", async () => {
+    const blob = await pdf;
+    try { await navigator.share({ files: [new File([blob], file, { type: "application/pdf" })] }); }
+    catch (e) { if (e.name !== "AbortError") downloadBlob(blob, file); } // closed by the visitor: do nothing
+  });
   const list = $("#my-passes");
   list.hidden = false;
   list.prepend(wrapEl);
   if (focus) { wrapEl.tabIndex = -1; wrapEl.focus({ preventScroll: true }); wrapEl.scrollIntoView({ block: "start" }); }
-  return { cv, file };
+  return { pdf, file };
 }
 
 async function confirmPayment(proof) {
@@ -209,11 +235,12 @@ async function confirmPayment(proof) {
 }
 
 /* Each pass is shown once, however many ways we learn that it was paid. */
-const shownPasses = new Map();
+const shownPasses = new Map(), shownOrders = new Set();
 function showPass(pass, focus) {
   if (!shownPasses.has(pass.id)) {
+    shownOrders.add(pass.razorpay_order_id);
     const card = passCard(pass, focus);
-    card.catch(() => shownPasses.delete(pass.id)); // allow another try
+    card.catch(() => { shownPasses.delete(pass.id); shownOrders.delete(pass.razorpay_order_id); }); // allow another try
     shownPasses.set(pass.id, card);
   }
   return shownPasses.get(pass.id);
@@ -233,7 +260,7 @@ let checkingPending = false;
 async function checkPending(focus) {
   if (checkingPending) return;
   checkingPending = true;
-  try { for (const p of listPending("pass").reverse()) await resumePass(p, focus && !p.paid); }
+  try { for (const p of listPending("pass").reverse()) if (!shownOrders.has(p.order_id)) await resumePass(p, focus && !p.paid); }
   finally { checkingPending = false; }
 }
 
@@ -292,9 +319,9 @@ async function pay(form) {
         const pass = await confirmPayment(proof);
         if (!pass) { say(t("unsure") + proof.razorpay_payment_id, "is-error"); btn.disabled = true; btn.innerHTML = label; return; }
         status.className = "form-status"; form.reset(); done();
-        dropPending(order.order_id); // the signed proof is saved instead
-        const { cv, file } = await showPass(pass, true);
-        downloadBlob(await canvasToPdf(cv, PDF_SIZE), file); // start the download straight away
+        markPaid(order.order_id); // kept: its code makes the link for WhatsApp and e-mail
+        const { pdf, file } = await showPass(pass, true);
+        downloadBlob(await pdf, file); // start the download straight away
       },
       modal: { ondismiss: async () => {
         if (finished) return;
