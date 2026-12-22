@@ -85,7 +85,8 @@ function showWelcome(result, paymentId, focus) {
         <div><dt>${bi({ en: "Payment number", mr: "पेमेंट क्रमांक" })}</dt><dd>${esc(paymentId)}</dd></div>
       </dl>
       ${isGroupLink(result.group_link)
-        ? `<a class="btn btn--wa" href="${esc(result.group_link)}" target="_blank" rel="noopener">${icon("whatsapp", "icon--fill")}${bi({ en: "Join the WhatsApp group", mr: "WhatsApp ग्रुपमध्ये सामील व्हा" })}</a>
+        ? `<a class="btn btn--wa" href="${esc(result.group_link)}" target="_blank" rel="noopener">${icon("whatsapp", "icon--fill")}${bi({ en: "Request to join the WhatsApp group", mr: "WhatsApp ग्रुपसाठी विनंती पाठवा" })}</a>
+           <p>${bi({ en: "Tap the button, then tap “Request to join” in WhatsApp. Please use the mobile number you registered with. You will be added when the group admin approves your request.", mr: "बटण दाबा आणि WhatsApp मध्ये “Request to join” दाबा. कृपया नोंदणी केलेल्या मोबाईल नंबरवरूनच विनंती पाठवा. ग्रुप ॲडमिनने विनंती मंजूर केल्यावर आपण ग्रुपमध्ये सामील व्हाल." })}</p>
            <p class="field__hint">${bi({ en: "This link is for members only – please do not share it. Other group members will see your number.", mr: "ही लिंक फक्त सभासदांसाठी आहे – कृपया इतरांना पाठवू नका. ग्रुपमधील इतर सभासदांना आपला नंबर दिसेल." })}</p>`
         : `<p>${bi({ en: "PBFA will send you the WhatsApp group link.", mr: "PBFA आपल्याला WhatsApp ग्रुपची लिंक पाठवेल." })}</p>`}
       <p class="field__hint">${bi({ en: "Please take a screenshot of this page.", mr: "कृपया या पानाचा स्क्रीनशॉट घ्या." })}</p>

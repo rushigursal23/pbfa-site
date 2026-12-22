@@ -171,9 +171,10 @@ function checks signatures instead). Secrets needed: `RAZORPAY_KEY_ID`, `RAZORPA
 `assets/js/data/organization.js`. The site refuses test keys for real visitors, and live keys on the test page.
 
 **Extra secret:** `WHATSAPP_GROUP_LINK` = the group's invite link (`https://chat.whatsapp.com/...`). It is shown only after
-a confirmed payment. If it leaks, reset the link in WhatsApp and save the new one here.
+a confirmed payment. In WhatsApp, turn on **Group info → Group permissions → Approve new members**, so the link only sends
+a join request. Before approving, check the number in Admin → **Members**. If the link leaks, reset the link in WhatsApp and save the new one here.
 
-**Everyday use (owners only):** nothing to approve. A confirmed payment makes the person a member, gives a member number and
+**Everyday use (owners only):** membership needs no approval; only the WhatsApp join request does. A confirmed payment makes the person a member, gives a member number and
 shows them the group button. Admin → **Members** lists everyone; **Send group link** is for anyone who missed the button.
 Refunds are made in the Razorpay dashboard and show here as "Cancelled".
 

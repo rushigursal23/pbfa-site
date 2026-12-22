@@ -8,7 +8,7 @@
    ========================================================= */
 import { expo } from "../data/events.js?v=4";
 import { organization as org } from "../data/organization.js";
-import { call, loadCheckout } from "./payment.js";
+import { call, loadCheckout } from "./payment.js?v=5";
 import { canvasToPdf, downloadBlob } from "../lib/pdf.js";
 import qrcode from "../../vendor/qrcode-generator-2.0.4.js";
 import { $, $$, bi, esc, icon, formatPhone } from "../lib/dom.js";
