@@ -6,7 +6,7 @@
    - The pass is drawn on a canvas (so Marathi is shaped correctly)
      and saved as a one-page PDF with a QR code for the gate scanner.
    ========================================================= */
-import { expo } from "../data/events.js";
+import { expo } from "../data/events.js?v=3";
 import { organization as org } from "../data/organization.js";
 import { call, loadCheckout } from "./payment.js";
 import { canvasToPdf, downloadBlob } from "../lib/pdf.js";
