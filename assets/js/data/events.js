@@ -20,9 +20,9 @@ export const expo = {
     // CONFIRM: English spelling of the venue name
     en: "Nature Delight Dairy, Kalas, Taluka Indapur, District Pune, Maharashtra",
   },
-  // Visitor pass (₹30, Razorpay). Set passOnline: true to show the form to everyone.
-  // Before that it can be tried at /expo-pass?passtest=1 (a real ₹30 payment).
-  passOnline: false,
+  // Visitor pass (₹30, Razorpay). On for everyone since 22 Dec 2026 (set false to pause sales).
+  // /expo-pass?passtest=1 still allows Razorpay test-mode payments for checks.
+  passOnline: true,
   passFee: 30,
   mapUrl: "https://www.google.com/maps/search/?api=1&query=Nature+Delight+Dairy+Kalas+Indapur+Pune",
   intro: {
