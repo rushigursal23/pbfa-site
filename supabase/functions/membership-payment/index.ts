@@ -6,7 +6,7 @@
 //   webhook  → Razorpay tells us directly, even if the visitor closed the page
 //
 //   group_link → gives a signed-in owner the WhatsApp group link (admin panel)
-//   create_pass → saves an Expo 2026 visitor registration and opens a ₹30 order
+//   create_pass → saves an Expo 2026 visitor registration and opens a ₹50 order
 //   (verify and the webhook handle both memberships and passes)
 //
 // The amount is fixed here, never taken from the visitor's browser.
@@ -94,7 +94,7 @@ async function recordPayment(paymentId) {
 }
 
 /* ---------- Expo 2026 visitor pass ---------- */
-const PASS_PAISE = 3000; // ₹30
+const PASS_PAISE = 5000; // ₹50 (from 22 Dec 2026; earlier passes were ₹30)
 const PASS_SALES_END = Date.parse("2026-12-28T23:59:59+05:30"); // last day of the Expo
 
 async function createPass(b) {

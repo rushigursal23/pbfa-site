@@ -1,12 +1,12 @@
 /* =========================================================
-   Expo 2026 visitor pass (₹30): form → Razorpay → PDF pass.
+   Expo 2026 visitor pass (₹50): form → Razorpay → PDF pass.
    - Visible to everyone only when expo.passOnline is true
      (assets/js/data/events.js). Until then:  /expo-pass?passtest=1
    - The amount and the result are decided on the server.
    - The pass is drawn on a canvas (so Marathi is shaped correctly)
      and saved as a one-page PDF with a QR code for the gate scanner.
    ========================================================= */
-import { expo } from "../data/events.js?v=3";
+import { expo } from "../data/events.js?v=4";
 import { organization as org } from "../data/organization.js";
 import { call, loadCheckout } from "./payment.js";
 import { canvasToPdf, downloadBlob } from "../lib/pdf.js";

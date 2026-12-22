@@ -20,10 +20,10 @@ export const expo = {
     // CONFIRM: English spelling of the venue name
     en: "Nature Delight Dairy, Kalas, Taluka Indapur, District Pune, Maharashtra",
   },
-  // Visitor pass (₹30, Razorpay). On for everyone since 22 Dec 2026 (set false to pause sales).
+  // Visitor pass (₹50, Razorpay). On for everyone since 22 Dec 2026 (set false to pause sales).
   // /expo-pass?passtest=1 still allows Razorpay test-mode payments for checks.
   passOnline: true,
-  passFee: 30,
+  passFee: 50,
   mapUrl: "https://www.google.com/maps/search/?api=1&query=Nature+Delight+Dairy+Kalas+Indapur+Pune",
   intro: {
     mr: "PBFA महाराष्ट्र राज्यातर्फे आयोजित आंतरराष्ट्रीय डेअरी व कृषी प्रदर्शन हा संघटनेचा महत्त्वाकांक्षी उपक्रम आहे.",

@@ -1,5 +1,5 @@
 /* =========================================================
-   Admin → Expo passes (owner only): who paid ₹30, and entry check.
+   Admin → Expo passes (owner only): who paid ₹50, and entry check.
    The database enforces who can see this (supabase/expo.sql).
    ========================================================= */
 import { membersCsv } from "./members.js";

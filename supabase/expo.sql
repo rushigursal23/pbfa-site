@@ -1,5 +1,5 @@
 -- =====================================================================
--- PBFA – Expo 2026 visitor passes (₹30, paid with Razorpay)
+-- PBFA – Expo 2026 visitor passes (₹50, paid with Razorpay)
 -- Run ONCE in Supabase (SQL Editor → New query → paste → Run), after payments.sql.
 -- Safe to re-run.
 --
