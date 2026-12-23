@@ -72,6 +72,16 @@ async function findOrder(orderId) {
   return null;
 }
 
+/* Registrations in the last hour: a limit for one mobile number, and a high one for everybody together. */
+async function tooMany(table, mobile, perMobile, total) {
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const mine = must(await db.from(table).select("id").eq("mobile", mobile).gte("created_at", since).limit(perMobile));
+  if (mine.length >= perMobile) return true;
+  const { count, error } = await db.from(table).select("id", { count: "exact", head: true }).gte("created_at", since);
+  if (error) throw new Error(`Database: ${error.message}`);
+  return count >= total;
+}
+
 /* Record what Razorpay says about a payment. Safe to run many times. */
 async function recordPayment(paymentId) {
   let p = await razorpay(`/payments/${paymentId}`);
@@ -134,9 +144,7 @@ async function createPass(b) {
   if (!/^[6-9]\d{9}$/.test(mobile)) return [400, { error: "mobile" }];
 
   // Several passes on one number are allowed (families); slow down repeats
-  const since = new Date(Date.now() - 3600_000).toISOString();
-  const recent = must(await db.from("expo_passes").select("mobile").gte("created_at", since).limit(1000));
-  if (recent.length >= 1000 || recent.filter((r) => r.mobile === mobile).length >= 15) return [429, { error: "too_many" }];
+  if (await tooMany("expo_passes", mobile, 15, 30000)) return [429, { error: "too_many" }];
 
   const row = must(await db.from("expo_passes").insert({ ...a, mode: MODE, amount_paise: PASS_PAISE }).select("id").single());
   const order = await razorpay("/orders", { amount: PASS_PAISE, currency: "INR", receipt: row.id, notes: { pass_id: row.id, purpose: "PBFA Expo 2026 visitor pass" } });
@@ -165,9 +173,7 @@ async function create(b) {
   for (const r of open) if (await settleOrder(r.razorpay_order_id).catch(() => "") === "captured") return [409, { error: "already_paid" }];
 
   // Slow down repeated submissions
-  const since = new Date(Date.now() - 3600_000).toISOString();
-  const recent = must(await db.from("members").select("mobile").gte("created_at", since).limit(300));
-  if (recent.length >= 300 || recent.filter((r) => r.mobile === mobile).length >= 6) return [429, { error: "too_many" }];
+  if (await tooMany("members", mobile, 6, 3000)) return [429, { error: "too_many" }];
 
   const row = must(await db.from("members").insert({ ...a, mode: MODE, amount_paise: FEE_PAISE }).select("id").single());
   const order = await razorpay("/orders", { amount: FEE_PAISE, currency: "INR", receipt: row.id, notes: { application_id: row.id, purpose: "PBFA membership" } });
