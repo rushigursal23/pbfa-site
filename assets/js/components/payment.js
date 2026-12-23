@@ -6,6 +6,7 @@
      "membership-payment"); this file only opens Razorpay's window.
    ========================================================= */
 import { organization as org } from "../data/organization.js";
+import { expo } from "../data/events.js?v=4";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js";
 import { $, $$, bi, esc, icon } from "../lib/dom.js";
 import { currentLang } from "../lib/i18n.js";
@@ -73,7 +74,7 @@ const recall = () => { try { return JSON.parse(localStorage.getItem(SAVED)); } c
 
 const isGroupLink = (u) => typeof u === "string" && /^https:\/\/chat\.whatsapp\.com\/[\w?=&-]+$/.test(u);
 
-function showWelcome(result, paymentId, focus) {
+function showWelcome(result, paymentId, focus, openPass = false) {
   const panel = $("#apply");
   $$(".wa-float").forEach((a) => { a.hidden = true; }); // it would cover the member number
   panel.innerHTML = `
@@ -90,14 +91,36 @@ function showWelcome(result, paymentId, focus) {
            <p>${bi({ en: "Tap the button, then tap “Request to join” in WhatsApp. Please use the mobile number you registered with. You will be added when the group admin approves your request.", mr: "बटण दाबा आणि WhatsApp मध्ये “Request to join” दाबा. कृपया नोंदणी केलेल्या मोबाईल नंबरवरूनच विनंती पाठवा. ग्रुप ॲडमिनने विनंती मंजूर केल्यावर आपण ग्रुपमध्ये सामील व्हाल." })}</p>
            <p class="field__hint">${bi({ en: "This link is for members only – please do not share it. Other group members will see your number.", mr: "ही लिंक फक्त सभासदांसाठी आहे – कृपया इतरांना पाठवू नका. ग्रुपमधील इतर सभासदांना आपला नंबर दिसेल." })}</p>`
         : `<p>${bi({ en: "PBFA will send you the WhatsApp group link.", mr: "PBFA आपल्याला WhatsApp ग्रुपची लिंक पाठवेल." })}</p>`}
+      ${result.member_pass && Date.now() < Date.parse(expo.end) ? `
+        <button class="btn btn--primary btn--block" type="button" data-member-pass>${icon("download")}${bi({ en: "Get your free Expo 2026 pass", mr: "आपला मोफत एक्स्पो 2026 पास मिळवा" })}</button>
+        <p class="field__hint">${bi({ en: "PBFA members enter the Expo free (25–28 December). The pass is for the member only and is valid for one entry.", mr: "PBFA सभासदांना एक्स्पोमध्ये (25–28 डिसेंबर) मोफत प्रवेश आहे. हा पास फक्त सभासदासाठी असून एकदाच प्रवेशासाठी वैध आहे." })}</p>
+        <div data-pass-here hidden style="width:100%;text-align:left"></div>` : ""}
       <p class="field__hint">${bi({ en: "Please take a screenshot of this page.", mr: "कृपया या पानाचा स्क्रीनशॉट घ्या." })}</p>
     </div>`;
+  const passBtn = $("[data-member-pass]", panel);
+  const showPass = async (scroll) => {
+    passBtn.disabled = true;
+    try { // loaded only when needed: it draws the PDF and the QR code
+      const { passCard } = await import("./expo-pass.js?v=9");
+      await passCard(result.member_pass, scroll, $("[data-pass-here]", panel));
+      passBtn.hidden = true;
+    } catch { passBtn.disabled = false; }
+  };
+  passBtn?.addEventListener("click", () => showPass(true));
+  if (openPass && passBtn) showPass(true);
   if (focus) { panel.tabIndex = -1; panel.focus({ preventScroll: true }); panel.scrollIntoView({ block: "start" }); }
 }
 
 /** A member who already paid on this device sees the group button again. */
 async function restoreWelcome() {
   if (!$("#apply")) return;
+  // A private link sent by PBFA:  /membership#pass=<order>.<code>
+  const link = location.hash.match(/^#pass=(order_\w{6,40})\.([0-9a-f]{40})$/);
+  if (link) {
+    history.replaceState(null, "", location.pathname + location.search); // keep the code out of the address bar
+    addPending("member", link[1], link[2]);
+    if (await resumeMember({ order_id: link[1], token: link[2] }, true)) return;
+  }
   const saved = recall();
   if (saved) {
     try {
@@ -115,10 +138,10 @@ async function restoreWelcome() {
 }
 
 /** Asks the server whether an order was paid, even if this page never heard back. */
-async function resumeMember(p) {
+async function resumeMember(p, openPass = false) {
   try {
     const r = await call({ action: "resume", order_id: p.order_id, token: p.token });
-    if (r.paid && !r.pass) { markPaid(p.order_id); if (!$("#apply .welcome")) showWelcome(r, r.payment_id || "", true); return true; }
+    if (r.paid && !r.pass) { markPaid(p.order_id); if (!$("#apply .welcome")) showWelcome(r, r.payment_id || "", true, openPass); return true; }
   } catch (e) { if (e.code === "signature") dropPending(p.order_id); }
   return false;
 }

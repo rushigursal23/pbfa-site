@@ -8,7 +8,7 @@
    ========================================================= */
 import { expo } from "../data/events.js?v=4";
 import { organization as org } from "../data/organization.js";
-import { call, loadCheckout } from "./payment.js?v=6";
+import { call, loadCheckout } from "./payment.js?v=7";
 import { addPending, dropPending, listPending, markPaid } from "../lib/pending.js";
 import { canvasToPdf, downloadBlob } from "../lib/pdf.js";
 import qrcode from "../../vendor/qrcode-generator-2.0.4.js";
@@ -102,7 +102,7 @@ async function drawPassAt(p, k) {
   ctx.fillText("PBFA International", 330, 185);
   ctx.fillText("Dairy & Agri Expo 2026", 330, 255);
   ctx.fillStyle = C.gold; ctx.font = `700 38px ${SANS}`;
-  ctx.fillText("VISITOR PASS  ·  प्रवेश पास", 330, 322);
+  ctx.fillText(p.member ? "MEMBER PASS  ·  सभासद पास" : "VISITOR PASS  ·  प्रवेश पास", 330, 322);
 
   // Pass number + QR code (scanned at the gate)
   let y = 410;
@@ -111,11 +111,11 @@ async function drawPassAt(p, k) {
   ctx.beginPath(); ctx.roundRect(70, y, W - 140, boxH, 28); ctx.fill(); ctx.stroke();
   const left = 110, textMax = W - 140 - qrSize - 110;
   ctx.fillStyle = C.muted; ctx.font = `700 28px ${SANS}`;
-  ctx.fillText("PASS NUMBER  ·  पास क्रमांक", left, y + 75, textMax);
-  ctx.fillStyle = C.green; ctx.font = `800 76px ${SANS}`;
+  ctx.fillText(p.member ? "MEMBER NUMBER  ·  सभासद क्रमांक" : "PASS NUMBER  ·  पास क्रमांक", left, y + 75, textMax);
+  ctx.fillStyle = C.green; ctx.font = `800 ${p.member ? 58 : 76}px ${SANS}`;
   ctx.fillText(p.pass_no || "—", left, y + 170, textMax);
   ctx.fillStyle = p.status === "valid" ? C.saffron : "#8a1c14"; ctx.font = `800 44px ${SANS}`;
-  ctx.fillText(p.status === "valid" ? "✓ VALID · वैध" : "CANCELLED · रद्द", left, y + 255, textMax);
+  ctx.fillText(p.member ? "✓ FREE ENTRY · मोफत" : p.status === "valid" ? "✓ VALID · वैध" : "CANCELLED · रद्द", left, y + 255, textMax);
   ctx.fillStyle = C.muted; ctx.font = `600 27px ${SANS}`;
   ["Scan this QR code at the entrance.", "प्रवेशद्वारावर हा QR कोड स्कॅन करा."].forEach((l, i) => ctx.fillText(l, left, y + 345 + i * 42, textMax));
   ctx.fillStyle = C.saffron; ctx.font = `800 27px ${SANS}`;
@@ -141,22 +141,27 @@ async function drawPassAt(p, k) {
     y += Math.max(1, lines.length) * px(40) + px(16);
   };
 
-  section("VISITOR  ·  अभ्यागत");
+  section(p.member ? "PBFA MEMBER  ·  PBFA सभासद" : "VISITOR  ·  अभ्यागत");
   row("Name · नाव", p.name, { big: true });
-  row("Mobile · मोबाईल", `+91 ${formatPhone(p.mobile)}`);
-  row("Address · पत्ता", p.address);
+  row("Mobile · मोबाईल", p.member ? `••••••${String(p.mobile).slice(-4)}` : `+91 ${formatPhone(p.mobile)}`);
+  if (p.address) row("Address · पत्ता", p.address);
 
   y += 10; section("EVENT  ·  कार्यक्रम");
   row("Dates · दिनांक", `${expo.dateLabel.en}  ·  ${expo.dateLabel.mr}`);
   row("Venue · स्थळ", expo.venue.en);
   row("", expo.venue.mr);
 
-  y += 10; section("PAYMENT  ·  पेमेंट");
-  row("Amount · रक्कम", `₹${(p.amount_paise / 100).toLocaleString("en-IN")}  ·  Paid / भरले`);
-  row("Paid on · दिनांक", p.paid_at ? `${istDate(p.paid_at)} IST` : "—");
-  if (p.payment_method) row("Method · पद्धत", METHODS[p.payment_method] || p.payment_method);
-  row("Payment ID", p.razorpay_payment_id || "—");
-  row("Order ID", p.razorpay_order_id || "—");
+  y += 10; section(p.member ? "ENTRY  ·  प्रवेश" : "PAYMENT  ·  पेमेंट");
+  if (p.member) {
+    row("Fee · शुल्क", "Free for PBFA members  ·  PBFA सभासदांसाठी मोफत");
+    row("Entry · प्रवेश", "The member only, one time  ·  फक्त सभासदासाठी, एकदाच");
+  } else {
+    row("Amount · रक्कम", `₹${(p.amount_paise / 100).toLocaleString("en-IN")}  ·  Paid / भरले`);
+    row("Paid on · दिनांक", p.paid_at ? `${istDate(p.paid_at)} IST` : "—");
+    if (p.payment_method) row("Method · पद्धत", METHODS[p.payment_method] || p.payment_method);
+    row("Payment ID", p.razorpay_payment_id || "—");
+    row("Order ID", p.razorpay_order_id || "—");
+  }
 
   cv.dataset.contentEnd = String(y); // must stay above the footer (H - 190)
   // Footer
@@ -189,7 +194,8 @@ function shareText(p, link) {
 }
 
 /* ---------- showing a pass ---------- */
-async function passCard(p, focus) {
+/* Also used on the membership page for a member's free pass (list = where to put it). */
+export async function passCard(p, focus, list = $("#my-passes")) {
   const cv = await drawPass(p);
   const file = `PBFA-Expo-Pass-${p.pass_no || "pass"}.pdf`;
   const link = passLink(p), text = link && encodeURIComponent(shareText(p, link));
@@ -220,7 +226,6 @@ async function passCard(p, focus) {
     try { await navigator.share({ files: [new File([blob], file, { type: "application/pdf" })] }); }
     catch (e) { if (e.name !== "AbortError") downloadBlob(blob, file); } // closed by the visitor: do nothing
   });
-  const list = $("#my-passes");
   list.hidden = false;
   list.prepend(wrapEl);
   if (focus) { wrapEl.tabIndex = -1; wrapEl.focus({ preventScroll: true }); wrapEl.scrollIntoView({ block: "start" }); }

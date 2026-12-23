@@ -5,7 +5,7 @@
    ========================================================= */
 const PAY = { created: "Not paid", paid: "Paid", failed: "Payment failed", refunded: "Refunded" };
 const STATUS = { pending: "Not a member yet", approved: "Member", rejected: "Cancelled" };
-import { isUnpaid, recheckPayments, recheckSummary } from "./recheck.js";
+import { callPayments, isUnpaid, recheckPayments, recheckSummary } from "./recheck.js";
 
 const FILTERS = [
   // Everyone who has paid, even if the database has not given a member number yet
@@ -39,6 +39,11 @@ export function whatsappLink(m, group) {
     + `Hello ${m.name}, your PBFA membership is confirmed. Member number: ${m.member_no}\n\n`
     + (group ? `WhatsApp ग्रुप / group: ${group}` : "https://pbfamaharashtra.com");
   return `https://wa.me/91${m.mobile}?text=${encodeURIComponent(text)}`;
+}
+
+function passMessage(m, link) {
+  return `नमस्कार ${m.name}, PBFA सभासद म्हणून आपल्याला PBFA Expo 2026 (25–28 डिसेंबर) मध्ये मोफत प्रवेश आहे. सभासद क्रमांक: ${m.member_no}. आपला पास येथे उघडा:\n${link}\n\n`
+    + `Hello ${m.name}, as a PBFA member you enter PBFA Expo 2026 (25–28 December) free. Member number: ${m.member_no}. Open your pass with the link above. It is only for you and valid for one entry – please do not share it.`;
 }
 
 export function membersCsv(rows) {
@@ -98,13 +103,16 @@ export async function renderMembers({ sb, state, main, esc, toast, busy, friendl
             ${m.mode === "test" ? `<span class="badge badge--draft">TEST</span>` : ""}
             <span class="badge ${m.payment_status === "paid" ? "badge--live" : "badge--draft"}">${PAY[m.payment_status]}${m.payment_status === "paid" ? ` ₹${(m.amount_paise / 100).toLocaleString("en-IN")}` : ""}</span>
             <span class="badge ${m.status === "approved" ? "badge--live" : "badge--draft"}">${STATUS[m.status]}</span>
+            ${m.checked_in_at ? `<span class="badge badge--live">Entered Expo ${esc(when(m.checked_in_at))}${m.checked_in_by ? ` · ${esc(m.checked_in_by)}` : ""}</span>` : ""}
           </div>
           <div class="item__meta"><a href="tel:+91${esc(m.mobile)}">${esc(m.mobile)}</a><span>${esc([m.taluka_village, m.district].filter(Boolean).join(", "))}</span>${m.email ? `<span>${esc(m.email)}</span>` : ""}${m.cattle_count != null ? `<span>${esc(m.cattle_count)} cattle</span>` : ""}</div>
           <div class="item__meta"><span>Applied ${esc(when(m.created_at))}</span>${validUntil(m) ? `<span>Valid until ${esc(validUntil(m))}</span>` : ""}${m.razorpay_payment_id ? `<span>${esc(m.razorpay_payment_id)}</span>` : ""}${m.whatsapp_sent_at ? `<span>WhatsApp opened ${esc(when(m.whatsapp_sent_at))}</span>` : ""}</div>
           ${m.message ? `<p class="muted" style="margin:.4rem 0 0">${esc(m.message)}</p>` : ""}
         </div>
         <div class="row-actions">
-          ${m.status === "approved" ? `<a class="btn btn--sm btn--dark" href="${esc(whatsappLink(m, group))}" target="_blank" rel="noopener" data-wa="${esc(m.id)}">Send group link</a>` : ""}
+          ${m.status === "approved" ? `<a class="btn btn--sm btn--dark" href="${esc(whatsappLink(m, group))}" target="_blank" rel="noopener" data-wa="${esc(m.id)}">Send group link</a>
+          <button class="btn btn--sm btn--dark" type="button" data-send="${esc(m.id)}">Send free pass</button>` : ""}
+          ${m.checked_in_at ? `<button class="btn btn--sm btn--outline" type="button" data-out="${esc(m.id)}">Undo entry</button>` : ""}
           <button class="btn btn--sm btn--outline" type="button" data-del="${esc(m.id)}">Delete</button>
         </div>
       </li>`).join("") || `<li class="empty">${rows.length ? "Nothing in this list." : "No applications yet."}</li>`;
@@ -144,8 +152,25 @@ export async function renderMembers({ sb, state, main, esc, toast, busy, friendl
       return;
     }
     if (d.wa) { if (await save(d.wa, { whatsapp_sent_at: new Date().toISOString() })) draw(); return; }
-    const m = rows.find((r) => r.id === d.del);
+    const m = rows.find((r) => r.id === (d.del || d.send || d.out));
     if (!m) return;
+    if (d.send) {
+      const win = window.open("", "_blank"); // opened now, or the browser blocks it after the wait
+      await busy(b, async () => {
+        try {
+          const { link } = await callPayments(sb, { action: "pass_link", table: "members", id: m.id });
+          if (!link.includes("/membership#")) throw new Error("Please update the membership-payment function in Supabase first.");
+          const url = `https://wa.me/91${m.mobile}?text=${encodeURIComponent(passMessage(m, link))}`;
+          if (win) win.location.href = url; else location.href = url;
+          await save(m.id, { whatsapp_sent_at: new Date().toISOString() });
+        } catch (err) { win?.close(); toast(friendly(err), true); }
+      });
+      return draw();
+    }
+    if (d.out) {
+      await busy(b, async () => { if (await save(m.id, { checked_in_at: null })) toast("Entry undone."); });
+      return draw();
+    }
     if (d.del) {
       if (!confirm(`Delete ${m.name}’s record permanently? This cannot be undone.${m.payment_status === "paid" && m.mode === "live" ? " They have PAID – download the list first." : isUnpaid(m) ? " Tap “Check payments” first – they may have paid." : ""}`)) return;
       await busy(b, async () => {

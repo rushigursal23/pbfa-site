@@ -9,7 +9,7 @@
 import { organization as org } from "../data/organization.js";
 import { $ } from "../lib/dom.js";
 import { currentLang } from "../lib/i18n.js";
-import { paymentEnabled, payMembership, call } from "./payment.js?v=6";
+import { paymentEnabled, payMembership, call } from "./payment.js?v=7";
 
 const MSG = {
   success: { en: "Thank you! Your message has been received. PBFA will contact you soon.", mr: "धन्यवाद! आपला संदेश मिळाला आहे. PBFA लवकरच आपल्याशी संपर्क साधेल." },

@@ -215,3 +215,12 @@ One-time setup: run `supabase/gate-links.sql` in Supabase (SQL Editor → New qu
 Staff can only check passes and mark entries. They see the visitor's name and pass number, never mobile numbers, addresses, payments or lists.
 If a QR code cannot be read, staff type the pass number and the last 4 digits of the visitor's mobile number.
 Scanning needs internet at the gate.
+
+## Part I – Free Expo pass for paid members
+
+One-time setup: run `supabase/member-pass.sql`, then redeploy the `membership-payment` function.
+
+- After paying ₹1,100, a new member sees **Get your free Expo 2026 pass** on the welcome screen.
+- For members who joined earlier: Admin → **Members** → **Send free pass** (WhatsApp).
+- The pass is the member's own record: it never appears in **Expo passes** or its total. Entries show in **Members**.
+- One member, one entry for the whole Expo. **Undo entry** is in **Members**.

@@ -114,8 +114,11 @@ async function paidResult(table, orderId) {
       .eq("razorpay_order_id", orderId).maybeSingle());
     return [200, { paid: true, status: "captured", pass }];
   }
-  const row = must(await db.from("members").select("member_no,razorpay_payment_id").eq("razorpay_order_id", orderId).maybeSingle());
-  return [200, { paid: true, status: "captured", member_no: row?.member_no || null, payment_id: row?.razorpay_payment_id || null, group_link: GROUP_LINK }];
+  const row = must(await db.from("members").select("id,member_no,name,mobile,paid_at,razorpay_payment_id,payment_status,status,mode").eq("razorpay_order_id", orderId).maybeSingle());
+  // Members enter the Expo free: their own record is the pass (it is never added to expo_passes)
+  const member_pass = row?.member_no && row.status === "approved" && row.payment_status === "paid"
+    ? { member: true, id: row.id, pass_no: row.member_no, name: row.name, mobile: row.mobile, paid_at: row.paid_at, status: "valid", mode: row.mode } : null;
+  return [200, { paid: true, status: "captured", member_no: row?.member_no || null, payment_id: row?.razorpay_payment_id || null, group_link: GROUP_LINK, member_pass }];
 }
 
 /* ---------- Expo 2026 visitor pass ---------- */
@@ -243,10 +246,11 @@ async function recheck(b) { // up to 20 registrations per call; the admin page r
 
 async function passLink(b) {
   if (!UUID.test(String(b.id || ""))) return [400, { error: "invalid" }];
-  const row = must(await db.from("expo_passes").select("razorpay_order_id,status").eq("id", b.id).maybeSingle());
-  if (row?.status !== "valid" || !row.razorpay_order_id) return [404, { error: "not_valid" }];
+  const member = b.table === "members";
+  const row = must(await db.from(member ? "members" : "expo_passes").select("razorpay_order_id,status").eq("id", b.id).maybeSingle());
+  if (row?.status !== (member ? "approved" : "valid") || !row.razorpay_order_id) return [404, { error: "not_valid" }];
   // After "#", so the code never reaches server logs
-  return [200, { link: `${siteOrigin}/expo-pass#pass=${row.razorpay_order_id}.${await resumeToken(row.razorpay_order_id)}` }];
+  return [200, { link: `${siteOrigin}/${member ? "membership" : "expo-pass"}#pass=${row.razorpay_order_id}.${await resumeToken(row.razorpay_order_id)}` }];
 }
 
 const OWNER = { group_link: async () => [200, { group_link: GROUP_LINK }], recheck, pass_link: passLink };

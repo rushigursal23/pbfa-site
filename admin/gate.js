@@ -51,7 +51,7 @@ export function renderGate({ sb, state, main, esc, friendly, staff = false, chec
       </div>
       <div class="gate__result" aria-live="assertive"><p class="muted">The result appears here.</p></div>
       <form class="uploader gate__manual" style="border-style:solid">
-        <div class="field"><label for="g-code">No QR? Type the pass number</label><input id="g-code" placeholder="EXPO26-0001" autocomplete="off" autocapitalize="characters"></div>
+        <div class="field"><label for="g-code">No QR? Type the pass or member number</label><input id="g-code" placeholder="EXPO26-0001 / PBFA-2026-000001" autocomplete="off" autocapitalize="characters"></div>
         ${staff ? `<div class="field"><label for="g-last4">Last 4 digits of mobile</label><input id="g-last4" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off"></div>` : ""}
         <button class="btn btn--outline" type="submit">Check</button>
       </form>
@@ -63,6 +63,7 @@ export function renderGate({ sb, state, main, esc, friendly, staff = false, chec
     out.className = `gate__result ${k.cls}`;
     out.innerHTML = `
       <strong class="gate__title">${k.title}</strong><span class="gate__mr" lang="mr">${k.mr}</span>
+      ${r.member ? `<strong>PBFA MEMBER · FREE / सभासद</strong>` : ""}
       ${r.name ? `<span class="gate__name">${esc(r.name)}</span>` : ""}
       ${r.pass_no ? `<span>${esc(r.pass_no)}${r.mode === "test" ? " · TEST PASS" : ""}</span>` : ""}
       ${r.address ? `<span class="muted">${esc(r.address)}</span>` : ""}

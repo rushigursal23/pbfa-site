@@ -1,7 +1,8 @@
 -- =====================================================================
 -- PBFA – Private scan links for gate staff (no admin login needed)
 -- Run ONCE in Supabase (SQL Editor → New query → paste → Run),
--- after gate-and-contact.sql. Safe to re-run.
+-- after gate-and-contact.sql. Safe to re-run – then run member-pass.sql again,
+-- which replaces gate_decide() below with one that also accepts members.
 --
 --   • An owner makes one link per person in Admin → Gate scan.
 --   • A link can only check a pass and mark the entry. It cannot list
