@@ -8,7 +8,8 @@ const STATUS = { pending: "Not a member yet", approved: "Member", rejected: "Can
 import { isUnpaid, recheckPayments, recheckSummary } from "./recheck.js";
 
 const FILTERS = [
-  ["approved", "Members", (m) => m.status === "approved"],
+  // Everyone who has paid, even if the database has not given a member number yet
+  ["approved", "Members", (m) => m.status !== "rejected" && (m.status === "approved" || m.payment_status === "paid")],
   ["unpaid", "Not paid", (m) => ["created", "failed"].includes(m.payment_status)],
   ["cancelled", "Cancelled", (m) => m.status === "rejected"],
   ["all", "All", () => true],
@@ -74,8 +75,9 @@ export async function renderMembers({ sb, state, main, esc, toast, busy, friendl
       <div class="field"><label for="m-search">Search</label><input id="m-search" type="search" placeholder="Name, mobile, district, member or payment number"></div>
       <div class="filters" style="margin:0"></div>
     </div>
+    <p class="empty" data-warn hidden></p>
     <ul class="item-list" aria-live="polite"></ul>`;
-  const bar = main.querySelector(".filters"), list = main.querySelector(".item-list");
+  const bar = main.querySelector(".filters"), list = main.querySelector(".item-list"), warn = main.querySelector("[data-warn]");
 
   const shown = () => {
     const q = query.trim().toLowerCase();
@@ -85,6 +87,9 @@ export async function renderMembers({ sb, state, main, esc, toast, busy, friendl
   const draw = () => {
     bar.innerHTML = FILTERS.map(([k, label, f]) => `<button class="filter" type="button" data-filter="${k}" aria-pressed="${k === filter}">${label} <small>${rows.filter(f).length}</small></button>`).join("");
     const out = shown();
+    const stuck = rows.filter((m) => m.payment_status === "paid" && m.status === "pending").length;
+    warn.hidden = !stuck;
+    warn.innerHTML = `<strong>${stuck} paid ${stuck === 1 ? "person has" : "people have"} no member number yet.</strong> Run <code>supabase/payments.sql</code> again in Supabase – it is safe and gives them their numbers.`;
     list.innerHTML = out.slice(0, 200).map((m) => `
       <li class="item item--member">
         <div>
